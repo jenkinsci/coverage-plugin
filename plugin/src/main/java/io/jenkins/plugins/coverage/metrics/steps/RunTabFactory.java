@@ -10,8 +10,14 @@ import jenkins.model.TransientActionFactory;
 
 /**
  * Adds a coverage tab to the run page.
+ *
+ * <p>
+ * The transient tabs and their widgets on the run page are shown in the order of the extensions, highest ordinal
+ * first. The ordinal of the coverage tab is higher than the ordinal of the Warnings tab, so the coverage tab is shown
+ * before the Warnings tab (as in the build history).
+ * </p>
  */
-@Extension
+@Extension(ordinal = -10)
 public class RunTabFactory extends TransientActionFactory<Run<?, ?>> {
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
