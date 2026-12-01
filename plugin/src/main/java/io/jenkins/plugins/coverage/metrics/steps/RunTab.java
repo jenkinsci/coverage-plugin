@@ -148,7 +148,7 @@ public class RunTab extends Tab {
         if (getObject() instanceof Run<?, ?> run) {
             return new RunRedirect(run);
         }
-        throw new NoSuchElementException("No coverage result found for " + getObject());
+        throw new NoSuchElementException("No coverage result found for name '" + name + "' and " + getObject());
     }
 
     /**
