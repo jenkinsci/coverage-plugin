@@ -107,6 +107,7 @@ class GitForensicsITest extends AbstractCoverageITest {
         "MODIFIED_LINES_DELTA, -1, -4.55"
     })
     @DisplayName("Should compute quality gates")
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldVerifyQualityGate(final Baseline baseline, final double threshold, final double value) {
         assumeThat(isWindows()).as("Running on Windows").isFalse();
 

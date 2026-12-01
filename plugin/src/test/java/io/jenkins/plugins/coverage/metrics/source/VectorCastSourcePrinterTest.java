@@ -1,6 +1,6 @@
 package io.jenkins.plugins.coverage.metrics.source;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import edu.hm.hafner.coverage.FileNodeFixture;
 import org.junit.jupiter.api.Test;
@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.xmlunit.assertj.XmlAssert;
 
+@SuppressWarnings("PMD.ControlFlowInTest")
 class VectorCastSourcePrinterTest {
     @ParameterizedTest
     @CsvSource({"0, 0, 3", "1, 0, 4", "0, 1, 4", "1, 1, 5"})
