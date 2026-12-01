@@ -1,7 +1,7 @@
 package io.jenkins.plugins.coverage.metrics.color;
 
-import static io.jenkins.plugins.coverage.metrics.color.CoverageColorJenkinsId.*;
-import static org.assertj.core.api.Assertions.*;
+import static io.jenkins.plugins.coverage.metrics.color.CoverageColorJenkinsId.getAll;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.awt.*;
 import java.util.HashMap;
@@ -26,6 +26,7 @@ class ColorProviderFactoryTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldCreateColorProviderWithJenkinsColors() {
         Map<String, String> colorMapping = createColorMapping();
         ColorProvider colorProvider = ColorProviderFactory.createColorProvider(colorMapping);

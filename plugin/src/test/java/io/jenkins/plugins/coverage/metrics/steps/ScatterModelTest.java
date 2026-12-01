@@ -99,6 +99,7 @@ class ScatterModelTest extends AbstractCoverageTest {
     }
 
     @Test
+    @SuppressWarnings("PMD.ControlFlowInTest")
     void shouldProvideRoundedPercentagesByFileIndex() {
         var node = readJacocoResult(JACOCO_CODING_STYLE_FILE);
         var data = readData(createModel(node));
