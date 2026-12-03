@@ -126,14 +126,18 @@ public class RunTab extends Tab {
     }
 
     /**
-     * Renders a dynamic warning action of the Warnings tab.
+     * Returns the coverage action with the specified URL name. If the run has no such action (e.g., the previous or
+     * next build links of a coverage page point to a build without coverage results), all requests below this URL
+     * are redirected to the run, see {@link RunRedirect}.
      *
      * @param name
-     *         the name of the warning action to render.
+     *         the URL name of the coverage action
      *
-     * @return the warning action.
+     * @return the coverage action, or a redirect to the run if there is no such action
+     * @throws NoSuchElementException
+     *         if there is no such action and the tab does not belong to a run
      */
-    public CoverageBuildAction getDynamic(final String name) {
+    public Object getDynamic(final String name) {
         for (CoverageBuildAction action : getActions()) {
             String urlName = action.getUrlName();
             if (name.equals(urlName)) {
@@ -141,7 +145,10 @@ public class RunTab extends Tab {
             }
         }
 
-        throw new NoSuchElementException("No coverage result found for " + getObject());
+        if (getObject() instanceof Run<?, ?> run) {
+            return new RunRedirect(run);
+        }
+        throw new NoSuchElementException("No coverage result found for name '" + name + "' and " + getObject());
     }
 
     /**
@@ -163,5 +170,29 @@ public class RunTab extends Tab {
 
         return HttpResponses.errorWithoutStack(
                 HttpServletResponse.SC_NOT_FOUND, "This page requires the new build page UI to be enabled");
+    }
+
+    /**
+     * Redirects all requests to the run. Stapler does not render an {@link HttpResponse} that is returned by
+     * {@link #getDynamic(String)}, it resolves the remaining URL on that object. So the redirect needs to be part of a
+     * web method that Stapler invokes for any remaining URL (similar to {@code Run.RedirectUp} in core). The redirect
+     * target is derived from the URL of the run (and not from the request), and it is resolved via the context path,
+     * so it is independent of whether the request URL ends with a slash.
+     */
+    public static final class RunRedirect {
+        private final String runUrl;
+
+        RunRedirect(final Run<?, ?> run) {
+            runUrl = run.getUrl();
+        }
+
+        /**
+         * Redirects any URL below this object to the run.
+         *
+         * @return the redirect to the run
+         */
+        public HttpResponse doDynamic() {
+            return HttpResponses.redirectViaContextPath(runUrl);
+        }
     }
 }

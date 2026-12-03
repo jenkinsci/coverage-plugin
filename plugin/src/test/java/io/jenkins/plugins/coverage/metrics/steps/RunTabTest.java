@@ -8,6 +8,7 @@ import edu.hm.hafner.coverage.Difference;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.MetricAggregation;
 import edu.hm.hafner.util.FilteredLog;
+import hudson.model.Actionable;
 import hudson.model.Run;
 import io.jenkins.plugins.bootstrap5.MessagesViewModel;
 import io.jenkins.plugins.coverage.metrics.AbstractCoverageTest;
@@ -234,12 +235,42 @@ class RunTabTest extends AbstractCoverageTest {
         return request;
     }
 
+    /**
+     * Verifies that a URL without a matching coverage action redirects to the run.
+     *
+     * @throws IOException
+     *         never thrown
+     * @throws ServletException
+     *         never thrown
+     */
     @Test
-    void shouldThrowWhenNoActionMatchesTheRequestedUrlName() {
+    void shouldRedirectToRunWhenNoActionMatchesTheRequestedUrlName() throws IOException, ServletException {
         var build = CoverageMetricColumnTest.createBuildWithActions(createAction("coverage", new QualityGateResult()));
-        var tab = new RunTab(build);
+        when(build.getUrl()).thenReturn("job/x/42/");
+        var response = mock(StaplerResponse2.class);
+
+        assertThat(new RunTab(build).getDynamic("does-not-exist"))
+                .isInstanceOfSatisfying(RunTab.RunRedirect.class, redirect -> generateResponse(redirect, response));
+
+        verify(response).sendRedirect(anyInt(), eq("/jenkins/job/x/42/"));
+    }
+
+    /**
+     * Verifies that a URL without a matching coverage action is not found if the tab does not belong to a run.
+     */
+    @Test
+    void shouldThrowWhenNoActionMatchesTheRequestedUrlNameOutsideOfRun() {
+        var tab = new RunTab(mock(Actionable.class));
 
         assertThatExceptionOfType(NoSuchElementException.class).isThrownBy(() -> tab.getDynamic("does-not-exist"));
+    }
+
+    private void generateResponse(final RunTab.RunRedirect redirect, final StaplerResponse2 response) {
+        try {
+            redirect.doDynamic().generateResponse(createRequest(), response, new Object());
+        } catch (IOException | ServletException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     @ParameterizedTest(name = "URL \"{0}\" is ignored")
