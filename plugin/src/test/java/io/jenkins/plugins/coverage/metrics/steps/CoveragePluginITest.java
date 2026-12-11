@@ -566,7 +566,8 @@ class CoveragePluginITest extends AbstractCoverageITest {
                 .satisfies(m -> assertThat(m.asInteger()).isEqualTo(3));
 
         var tree = coverageResult.getResult();
-        assertThat(tree.getMetric()).isEqualTo(Metric.CONTAINER);
+        // the unnamed module of PIT is merged into the module of JaCoCo
+        assertThat(tree.getMetric()).isEqualTo(Metric.MODULE);
         assertThat(tree.findPackage("-"))
                 .hasValueSatisfying(packageNode -> assertThat(packageNode.getAllClassNodes())
                         .extracting(Node::getName)
