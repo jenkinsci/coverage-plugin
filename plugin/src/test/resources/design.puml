@@ -12,6 +12,7 @@ skinparam component {
 [Charts] <<..charts>>
 [Model] <<..model>>
 [RestApi] <<..restapi>>
+[Aggregation] <<..aggregation>>
 
 [RestApi] --> [Model]
 [RestApi] --> [Source]
@@ -28,6 +29,10 @@ skinparam component {
 [Source] --> [Model]
 
 [Model] --> [Color]
+
+[Aggregation] --> [Model]
+[Aggregation] --> [Charts]
+[Aggregation] --> [Steps]
 
 
 @enduml
