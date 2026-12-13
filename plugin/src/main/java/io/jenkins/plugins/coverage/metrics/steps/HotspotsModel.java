@@ -8,6 +8,7 @@ import edu.hm.hafner.coverage.Metric.MetricTendency;
 import edu.hm.hafner.coverage.MetricAggregation;
 import edu.hm.hafner.coverage.Node;
 import edu.hm.hafner.coverage.Value;
+import edu.hm.hafner.echarts.HistogramBuckets;
 import hudson.model.ModelObject;
 import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.model.ElementFormatter;
