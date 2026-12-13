@@ -253,9 +253,19 @@ Examples:
 
 ## Remote API
 
-We provide a remote API to retrieve a coverage overview, using the following URL: `https://[jenkins-url]/job/[job-name]/[build-number]/coverage/api/json?pretty=true`. 
+We provide a remote API to retrieve a coverage overview, using the following URL: `https://[jenkins-url]/job/[job-name]/[build-number]/coverage/api/json?pretty=true`.
+
+By default, the coverage results are published under the ID `coverage`.
+If you specify a custom `id` in the `recordCoverage` step, replace `coverage` in the URL with the configured ID.
+
+For example, with `id: 'UnitTests'`, the URL becomes:
+
+`https://[jenkins-url]/job/[job-name]/[build-number]/UnitTests/api/json?pretty=true`
+
+You can also find the correct URL using the Remote API link on the coverage results page in Jenkins.
 
 Example output:
+
 ```json
 {
   "_class" : "io.jenkins.plugins.coverage.metrics.restapi.CoverageApi",
