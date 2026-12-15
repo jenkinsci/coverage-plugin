@@ -100,11 +100,12 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>plugin-util-api</artifactId>
+      <version>7.1450.v332b_9d8a_c2df</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>prism-api</artifactId>
-      <version>1.30.0-830.v51e96b_cd8df4</version>
+      <version>1.30.0-853.v9a_b_2c8ee9866</version>
     </dependency>
     <dependency>
       <groupId>org.jenkins-ci.plugins</groupId>
@@ -160,7 +161,7 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>plugin-util-api</artifactId>
-      <version>7.1403.vd380b_c42e90c</version>
+      <version>7.1450.v332b_9d8a_c2df</version>
       <classifier>tests</classifier>
       <scope>test</scope>
     </dependency>
@@ -299,6 +300,10 @@
     <repository>
       <id>repo.jenkins-ci.org</id>
       <url>https://repo.jenkins-ci.org/public/</url>
+    </repository>
+    <repository>
+      <id>incrementals</id>
+      <url>https://repo.jenkins-ci.org/incrementals/</url>
     </repository>
   </repositories>
 
