@@ -8,7 +8,6 @@ import hudson.model.Run;
 import io.jenkins.plugins.prism.CollectOptions;
 import io.jenkins.plugins.prism.SourceCodeRetention;
 import io.jenkins.plugins.prism.SourceStore;
-import io.jenkins.plugins.util.ValidationUtilities;
 import java.util.List;
 
 /**
@@ -48,7 +47,8 @@ public class SourceCodeCopier {
      * @param files
      *         the files to copy
      * @param sourceCodeEncoding
-     *         the encoding of the source code files
+     *         the encoding of the source code files, the default encoding of the agent is used if the encoding is
+     *         blank or not supported
      * @param sourceCodeRetention
      *         the source code retention strategy
      * @param log
@@ -65,7 +65,7 @@ public class SourceCodeCopier {
             throws InterruptedException {
         var paths = files.stream().map(FileNode::getRelativePath).toList();
         var options = createOptions(id)
-                .withSourceCodeEncoding(new ValidationUtilities().getCharset(sourceCodeEncoding))
+                .withSourceCodeEncoding(sourceCodeEncoding)
                 .withRetention(sourceCodeRetention)
                 .build();
         SourceStore.of(build).collect(build, workspace, paths, options, log);
@@ -84,5 +84,17 @@ public class SourceCodeCopier {
      */
     static CollectOptions.Builder createOptions(final String id) {
         return new CollectOptions.Builder(CONSUMER, id);
+    }
+
+    /**
+     * Returns the consumer of the {@link SourceStore} for the coverage results with the specified ID.
+     *
+     * @param id
+     *         the ID of the coverage results
+     *
+     * @return the consumer
+     */
+    static String getConsumer(final String id) {
+        return createOptions(id).build().getConsumer();
     }
 }

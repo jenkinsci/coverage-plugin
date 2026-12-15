@@ -160,7 +160,7 @@ public class SourceCodeFacade {
      */
     public List<String> readLines(final File buildResults, final String id, final String path) throws IOException {
         var store = SourceStore.of(buildResults.toPath());
-        var sourceFile = store.find(path);
+        var sourceFile = store.find(path, SourceCodeCopier.getConsumer(id));
         if (sourceFile.isPresent()) {
             try (var reader = new BufferedReader(store.openReader(sourceFile.get()))) {
                 return reader.lines().toList();
@@ -193,7 +193,9 @@ public class SourceCodeFacade {
      * @return {@code true} if the original source code file is available, {@code false} otherwise
      */
     public boolean hasSourceFile(final File buildResults, final String id, final String path) {
-        return SourceStore.of(buildResults.toPath()).find(path).isPresent()
+        return SourceStore.of(buildResults.toPath())
+                        .find(path, SourceCodeCopier.getConsumer(id))
+                        .isPresent()
                 || getSourceFile(buildResults, id, path).canRead();
     }
 
@@ -264,9 +266,7 @@ public class SourceCodeFacade {
      * @return {@code true} whether source files has been stored, else {@code false}
      */
     public boolean hasStoredSourceCode(final File buildResults, final String id) {
-        var consumer = SourceCodeCopier.createOptions(id).build().getConsumer();
-        if (SourceStore.of(buildResults.toPath()).getFiles().stream()
-                .anyMatch(file -> file.getConsumers().contains(consumer))) {
+        if (SourceStore.of(buildResults.toPath()).hasFiles(SourceCodeCopier.getConsumer(id))) {
             return true;
         }
         var sourceFolder = new File(buildResults, COVERAGE_SOURCES_DIRECTORY);

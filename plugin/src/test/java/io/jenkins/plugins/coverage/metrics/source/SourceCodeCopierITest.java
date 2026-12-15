@@ -67,6 +67,101 @@ class SourceCodeCopierITest extends IntegrationTestWithJenkinsPerSuite {
     }
 
     /**
+     * Verifies that the default encoding of the agent is used if no encoding has been specified.
+     *
+     * @param workspace
+     *         the workspace with the source files
+     * @param buildFolder
+     *         the build folder on the controller
+     *
+     * @throws IOException
+     *         if the files could not be read or written
+     * @throws InterruptedException
+     *         if copying has been interrupted
+     */
+    @Test
+    void shouldUseDefaultEncodingOfAgent(@TempDir final Path workspace, @TempDir final Path buildFolder)
+            throws IOException, InterruptedException {
+        Files.writeString(workspace.resolve("Foo.java"), "// Grüße aus München", Charset.defaultCharset());
+
+        var log = copy(workspace, buildFolder, "", SourceCodeRetention.LAST_BUILD, "Foo.java");
+
+        assertThat(log.getErrorMessages()).isEmpty();
+        assertThat(new SourceCodeFacade().readLines(buildFolder.toFile(), ID, "Foo.java"))
+                .containsExactly("// Grüße aus München");
+    }
+
+    /**
+     * Verifies that only the files of the coverage results with the same ID are shown: files of other consumers of
+     * the {@link SourceStore} might refer to a different file in the workspace.
+     *
+     * @param workspace
+     *         the workspace with the source files
+     * @param buildFolder
+     *         the build folder on the controller
+     *
+     * @throws IOException
+     *         if the files could not be read or written
+     * @throws InterruptedException
+     *         if copying has been interrupted
+     */
+    @Test
+    void shouldIgnoreFilesOfOtherConsumers(@TempDir final Path workspace, @TempDir final Path buildFolder)
+            throws IOException, InterruptedException {
+        Files.writeString(workspace.resolve("Foo.java"), "class Foo {}");
+
+        Run<?, ?> build = mock(Run.class);
+        when(build.getRootDir()).thenReturn(buildFolder.toFile());
+        new SourceCodeCopier(build, new FilePath(workspace.toFile()), "other")
+                .copySourceFiles(
+                        List.of(new FileNode("", "Foo.java")),
+                        StandardCharsets.UTF_8.name(),
+                        SourceCodeRetention.LAST_BUILD,
+                        new FilteredLog("Errors"));
+
+        var facade = new SourceCodeFacade();
+        assertThat(SourceStore.of(buildFolder).find("Foo.java")).isPresent();
+        assertThat(facade.hasSourceFile(buildFolder.toFile(), "other", "Foo.java"))
+                .isTrue();
+        assertThat(facade.hasSourceFile(buildFolder.toFile(), ID, "Foo.java")).isFalse();
+        assertThat(facade.canRead(buildFolder.toFile(), ID, "Foo.java")).isFalse();
+        assertThat(facade.hasStoredSourceCode(buildFolder.toFile(), ID)).isFalse();
+    }
+
+    /**
+     * Verifies that the source code is not available if the content of the stored files has been deleted.
+     *
+     * @param workspace
+     *         the workspace with the source files
+     * @param buildFolder
+     *         the build folder on the controller
+     *
+     * @throws IOException
+     *         if the files could not be read or written
+     * @throws InterruptedException
+     *         if copying has been interrupted
+     */
+    @Test
+    void shouldNotReportDeletedFiles(@TempDir final Path workspace, @TempDir final Path buildFolder)
+            throws IOException, InterruptedException {
+        Files.writeString(workspace.resolve("Foo.java"), "class Foo {}");
+
+        copy(workspace, buildFolder, StandardCharsets.UTF_8.name(), SourceCodeRetention.LAST_BUILD, "Foo.java");
+
+        var facade = new SourceCodeFacade();
+        assertThat(facade.hasStoredSourceCode(buildFolder.toFile(), ID)).isTrue();
+
+        try (var files = Files.list(buildFolder.resolve(SourceStore.FOLDER))) {
+            for (Path file : files.filter(file -> !file.endsWith("index.json")).toList()) {
+                Files.delete(file);
+            }
+        }
+
+        assertThat(facade.hasStoredSourceCode(buildFolder.toFile(), ID)).isFalse();
+        assertThat(facade.canRead(buildFolder.toFile(), ID, "Foo.java")).isFalse();
+    }
+
+    /**
      * Verifies that files that are not found in the workspace are skipped.
      *
      * @param workspace
