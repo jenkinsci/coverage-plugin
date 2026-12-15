@@ -92,7 +92,7 @@ abstract class SourceCodeITest extends AbstractCoverageITest {
 
         assertThat(getConsoleLog(firstBuild))
                 .contains("-> finished resolving of absolute paths (found: 0, not found: 1)")
-                .contains("-> finished zipping (0 files have been zipped, 1 files failed)")
+                .contains("-> 0 files transferred, 0 already stored, 1 not found, 0 not permitted, 0 skipped")
                 .contains(
                         "[-ERROR-] Removing non-workspace source directory '%s' - it has not been approved in Jenkins' global configuration."
                                 .formatted(sourceDirectory))
@@ -126,7 +126,7 @@ abstract class SourceCodeITest extends AbstractCoverageITest {
         Run<?, ?> firstBuild = buildSuccessfully(job);
         assertThat(getConsoleLog(firstBuild))
                 .contains("-> resolved absolute paths for all 1 source files")
-                .contains("-> finished zipping successfully");
+                .contains("-> 1 files transferred, 0 already stored, 0 not found, 0 not permitted, 0 skipped");
         verifySourceCodeInBuild(sourceDir, firstBuild, ACU_COBOL_PARSER, PATH_UTIL);
 
         Run<?, ?> secondBuild = buildSuccessfully(job);

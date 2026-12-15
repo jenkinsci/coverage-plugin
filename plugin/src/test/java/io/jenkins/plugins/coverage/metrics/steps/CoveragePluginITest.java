@@ -414,11 +414,8 @@ class CoveragePluginITest extends AbstractCoverageITest {
                         "-> Found no reference build",
                         "No quality gates have been set - skipping",
                         "Storing source code files...",
-                        "Zipping 308 source files on agent",
-                        "-> finished zipping (0 files have been zipped, 308 files failed)",
-                        "Copying zipped sources from agent to build folder",
-                        "-> extracting...",
-                        "-> done",
+                        "Storing 308 source code files for 'coverage:coverage' (0 already stored)",
+                        "-> 0 files transferred, 0 already stored, 308 not found, 0 not permitted, 0 skipped",
                         "Finished coverage processing - adding the action to the build...");
         assertThat(log.getErrorMessages())
                 .contains(
@@ -1044,11 +1041,8 @@ class CoveragePluginITest extends AbstractCoverageITest {
                         "-> Found no reference build",
                         "No quality gates have been set - skipping",
                         "Storing source code files...",
-                        "Zipping 315 source files on agent",
-                        "-> finished zipping (0 files have been zipped, 315 files failed)",
-                        "Copying zipped sources from agent to build folder",
-                        "-> extracting...",
-                        "-> done",
+                        "Storing 315 source code files for 'coverage:coverage' (0 already stored)",
+                        "-> 0 files transferred, 0 already stored, 315 not found, 0 not permitted, 0 skipped",
                         "Finished coverage processing - adding the action to the build...");
         assertThat(log.getErrorMessages())
                 .contains(
