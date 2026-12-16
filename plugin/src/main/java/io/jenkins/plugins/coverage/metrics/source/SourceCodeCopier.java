@@ -67,11 +67,9 @@ public class SourceCodeCopier {
         var options = createOptions(id)
                 .withSourceCodeEncoding(sourceCodeEncoding)
                 .withRetention(sourceCodeRetention)
+                .withLegacyFolder(SourceCodeFacade.getCoverageSourcesDirectory(id)) // the folder of older builds
                 .build();
         SourceStore.of(build).collect(build, workspace, paths, options, log);
-
-        // the files of older builds are stored in a folder of the coverage plugin
-        sourceCodeRetention.cleanup(build, SourceCodeFacade.getCoverageSourcesDirectory(id), log);
     }
 
     /**

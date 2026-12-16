@@ -256,6 +256,55 @@ class SourceCodeCopierITest extends IntegrationTestWithJenkinsPerSuite {
                 .isFalse();
     }
 
+    /**
+     * Verifies that the source files of a previous build are removed if the retention is
+     * {@link SourceCodeRetention#LAST_BUILD}: both the files in the {@link SourceStore} and the files in the folder of
+     * older versions of the plugin.
+     *
+     * @param workspace
+     *         the workspace with the source files
+     * @param previousFolder
+     *         the build folder of the previous build
+     * @param buildFolder
+     *         the build folder of the current build
+     *
+     * @throws IOException
+     *         if the files could not be written
+     * @throws InterruptedException
+     *         if copying has been interrupted
+     */
+    @Test
+    void shouldRemoveFilesOfPreviousBuild(
+            @TempDir final Path workspace, @TempDir final Path previousFolder, @TempDir final Path buildFolder)
+            throws IOException, InterruptedException {
+        Files.writeString(workspace.resolve("Foo.java"), "class Foo {}");
+        copy(workspace, previousFolder, StandardCharsets.UTF_8.name(), SourceCodeRetention.EVERY_BUILD, "Foo.java");
+        var legacyFolder = previousFolder.resolve(SourceCodeFacade.getCoverageSourcesDirectory(ID));
+        Files.createDirectories(legacyFolder);
+        Files.writeString(legacyFolder.resolve("Foo.java.zip"), "zipped");
+
+        Run<?, ?> previous = mock(Run.class);
+        when(previous.getRootDir()).thenReturn(previousFolder.toFile());
+        when(previous.getDisplayName()).thenReturn("#1");
+        Run<?, ?> build = mock(Run.class);
+        when(build.getRootDir()).thenReturn(buildFolder.toFile());
+        doReturn(previous).when(build).getPreviousCompletedBuild();
+
+        var log = new FilteredLog("Errors");
+        new SourceCodeCopier(build, new FilePath(workspace.toFile()), ID)
+                .copySourceFiles(
+                        List.of(new FileNode("", "Foo.java")),
+                        StandardCharsets.UTF_8.name(),
+                        SourceCodeRetention.LAST_BUILD,
+                        log);
+
+        assertThat(log.getErrorMessages()).isEmpty();
+        var facade = new SourceCodeFacade();
+        assertThat(facade.hasStoredSourceCode(previousFolder.toFile(), ID)).isFalse();
+        assertThat(legacyFolder).doesNotExist();
+        assertThat(facade.hasStoredSourceCode(buildFolder.toFile(), ID)).isTrue();
+    }
+
     private FilteredLog copy(
             final Path workspace,
             final Path buildFolder,
