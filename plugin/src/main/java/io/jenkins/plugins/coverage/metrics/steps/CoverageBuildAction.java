@@ -19,6 +19,8 @@ import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.model.CoverageStatistics;
 import io.jenkins.plugins.coverage.metrics.model.ElementFormatter;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageXmlStream.MetricFractionMapConverter;
+import io.jenkins.plugins.echarts.BuildTrendChart;
+import io.jenkins.plugins.echarts.GenericBuildActionIterator.BuildActionIterable;
 import io.jenkins.plugins.forensics.reference.ReferenceBuild;
 import io.jenkins.plugins.util.AbstractXmlStream;
 import io.jenkins.plugins.util.BuildAction;
@@ -979,6 +981,24 @@ public final class CoverageBuildAction extends BuildAction<Node> implements Stap
                 this::createCoverageModel,
                 this::createMetricsModel,
                 usePropertyFacade);
+    }
+
+    /**
+     * Returns the trend of this coverage result and of the results of the builds before it. The trend is shown in the
+     * card of the Coverage tab on the build page.
+     *
+     * @return the trend chart
+     */
+    public BuildTrendChart getTrendChart() {
+        Iterable<?> history = new BuildActionIterable<>(
+                CoverageBuildAction.class,
+                Optional.of(this),
+                action -> getUrlName().equals(action.getUrlName()),
+                Function.identity());
+        return new BuildTrendChart(
+                () -> BuildTrendChart.hasAtLeastTwoResults(history),
+                configuration -> new TrendChartFactory()
+                        .createChartModel(configuration, this, TrendChartFactory.LEGACY_DEFAULT_TREND_METRICS));
     }
 
     private String createCoverageModel(final String configuration) {

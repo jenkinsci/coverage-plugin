@@ -1,5 +1,5 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:st="jelly:stapler" xmlns:c="/charts">
   <st:adjunct includes="io.jenkins.plugins.coverage.metrics.steps.RunTab.styles"/>
 
   <l:card title="${it.displayName}" expandable="${it.urlName}">
@@ -102,4 +102,14 @@
       </div>
     </div>
   </l:card>
+
+  <!-- The summary fills the card, so the trend of the first coverage result gets a card of its own. It shows the
+       metrics selected in the trend of the job. -->
+  <j:set var="actions" value="${it.actions}"/>
+  <j:if test="${!actions.isEmpty()}">
+    <j:set var="trendAction" value="${actions.get(0)}"/>
+    <c:trend-card title="${%trend.title}" it="${trendAction.trendChart}" expandable="${trendAction.urlName}"
+                  configurationId="coverage-${trendAction.urlName}" job="${it.object.parent}"
+                  urlName="${trendAction.urlName}"/>
+  </j:if>
 </j:jelly>
