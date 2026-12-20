@@ -3,6 +3,7 @@ package io.jenkins.plugins.coverage.metrics.aggregation;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.MetricAggregation;
 import edu.hm.hafner.coverage.Value;
+import edu.hm.hafner.util.VisibleForTesting;
 import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.charts.CoverageTrendChart;
 import io.jenkins.plugins.coverage.metrics.charts.MetricsTrendChart;
@@ -29,7 +30,9 @@ import org.jenkinsci.plugins.variant.OptionalExtension;
  * coverage metrics (and other percentages, e.g., the test success rate) and a small chart for each absolute metric
  * (e.g., the lines of code or the complexity). If an absolute metric is reported by several results (e.g., the lines of
  * code are reported by JaCoCo and by the metrics parser), there is only one chart for this metric: the result without
- * coverage (i.e., the result of the software metrics) wins.
+ * coverage (i.e., the result of the software metrics) wins. Metrics that are reported by another provider (e.g., the
+ * software metrics of the step {@code recordMetrics}) are skipped, see
+ * {@link CoverageMetricsProvider#getMetricsOfOtherProviders(Run)}.
  *
  * @author Ullrich Hafner
  */
@@ -45,6 +48,22 @@ public class CoverageTrendChartProvider extends TrendChartProvider {
     /** Absolute metrics that are shown by default. */
     private static final Set<Metric> VISIBLE_METRICS =
             EnumSet.of(Metric.LOC, Metric.CYCLOMATIC_COMPLEXITY, Metric.TESTS);
+
+    private final CoverageMetricsProvider metricsProvider;
+
+    /**
+     * Creates a new provider.
+     */
+    public CoverageTrendChartProvider() {
+        this(new CoverageMetricsProvider());
+    }
+
+    @VisibleForTesting
+    CoverageTrendChartProvider(final CoverageMetricsProvider metricsProvider) {
+        super();
+
+        this.metricsProvider = metricsProvider;
+    }
 
     @Override
     public String getId() {
@@ -66,12 +85,14 @@ public class CoverageTrendChartProvider extends TrendChartProvider {
                 .flatMap(Optional::stream)
                 .forEach(charts::add);
 
+        var skipped = metricsProvider.getMetricsOfOtherProviders(run);
         Map<Metric, CoverageBuildAction> metrics = new EnumMap<>(Metric.class);
         actions.stream()
                 .sorted(Comparator.comparing(CoverageBuildAction::hasCoverage)) // results without coverage win
                 .forEach(action -> getMetrics(action).stream()
                         .filter(metric -> !isPercentage(metric))
                         .filter(metric -> !IGNORED_METRICS.contains(metric))
+                        .filter(metric -> !skipped.contains(metric))
                         .forEach(metric -> metrics.putIfAbsent(metric, action)));
         metrics.forEach((metric, action) -> charts.add(createMetricChart(action, metric)));
 
