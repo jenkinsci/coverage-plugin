@@ -5,6 +5,7 @@ import edu.hm.hafner.coverage.ContainerNode;
 import edu.hm.hafner.coverage.CoverageParser.ProcessingMode;
 import edu.hm.hafner.coverage.ModuleNode;
 import edu.hm.hafner.coverage.Node;
+import edu.hm.hafner.coverage.registry.ParserRegistry.CoverageParserType;
 import edu.hm.hafner.util.FilteredLog;
 import edu.hm.hafner.util.TreeStringBuilder;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
@@ -30,6 +31,7 @@ import hudson.util.FormValidation;
 import hudson.util.FormValidation.Kind;
 import hudson.util.ListBoxModel;
 import io.jenkins.plugins.checks.steps.ChecksInfo;
+import io.jenkins.plugins.coverage.api.CoverageReportScanner;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageTool.Parser;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageTool.ParserType;
 import io.jenkins.plugins.prism.SourceCodeDirectory;
@@ -545,7 +547,11 @@ public class CoverageRecorder extends Recorder {
 
             try {
                 FileVisitorResult<ModuleNode> result = workspace.act(new CoverageReportScanner(
-                        parser, expandedPattern, "UTF-8", !isSkipSymbolicLinks(), ignoreErrors()));
+                        CoverageParserType.valueOf(parser.name()),
+                        expandedPattern,
+                        "UTF-8",
+                        !isSkipSymbolicLinks(),
+                        ignoreErrors()));
                 log.merge(result.getLog());
 
                 var coverageResults = result.getResults();

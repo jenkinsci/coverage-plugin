@@ -8,6 +8,7 @@ import edu.hm.hafner.coverage.FileDeltas;
 import edu.hm.hafner.coverage.Node;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.model.Run;
+import io.jenkins.plugins.coverage.api.NodeXmlStream;
 import io.jenkins.plugins.coverage.metrics.AbstractModifiedFilesCoverageTest;
 import io.jenkins.plugins.datatables.TableColumn;
 import io.jenkins.plugins.util.QualityGateResult;
@@ -51,7 +52,7 @@ class CoverageTableModelITest extends AbstractModifiedFilesCoverageTest {
     private Node saveAndRestore(final Node tree) {
         var saved = createTempFile();
 
-        var xmlStream = new CoverageXmlStream();
+        var xmlStream = new NodeXmlStream();
         xmlStream.write(saved, tree);
 
         return xmlStream.read(saved);

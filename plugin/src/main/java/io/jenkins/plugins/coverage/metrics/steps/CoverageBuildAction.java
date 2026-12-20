@@ -15,10 +15,11 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Functions;
 import hudson.model.Run;
 import hudson.util.XStream2;
+import io.jenkins.plugins.coverage.api.NodeXmlStream;
+import io.jenkins.plugins.coverage.api.NodeXmlStream.MetricFractionMapConverter;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.model.CoverageStatistics;
 import io.jenkins.plugins.coverage.metrics.model.ElementFormatter;
-import io.jenkins.plugins.coverage.metrics.steps.CoverageXmlStream.MetricFractionMapConverter;
 import io.jenkins.plugins.forensics.reference.ReferenceBuild;
 import io.jenkins.plugins.util.AbstractXmlStream;
 import io.jenkins.plugins.util.BuildAction;
@@ -932,7 +933,7 @@ public final class CoverageBuildAction extends BuildAction<Node> implements Stap
 
     @Override
     protected AbstractXmlStream<Node> createXmlStream() {
-        return new CoverageXmlStream();
+        return new NodeXmlStream();
     }
 
     @Override
