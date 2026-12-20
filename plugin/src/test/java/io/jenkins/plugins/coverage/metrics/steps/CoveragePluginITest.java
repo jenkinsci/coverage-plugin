@@ -189,6 +189,14 @@ class CoveragePluginITest extends AbstractCoverageITest {
     }
 
     @Test
+    void shouldRecordOneJacocoResultWithoutFollowingSymbolicLinks() {
+        var project = createFreestyleJob(
+                Parser.JACOCO, recorder -> recorder.setSkipSymbolicLinks(true), JACOCO_ANALYSIS_MODEL_FILE);
+
+        verifyOneJacocoResult(project);
+    }
+
+    @Test
     void shouldRecordOneJacocoResultInPipeline() {
         var job = createPipeline(Parser.JACOCO, JACOCO_ANALYSIS_MODEL_FILE);
 
