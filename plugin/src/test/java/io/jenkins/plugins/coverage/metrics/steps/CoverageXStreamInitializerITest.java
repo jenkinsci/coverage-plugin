@@ -3,6 +3,7 @@ package io.jenkins.plugins.coverage.metrics.steps;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import hudson.model.Run;
+import io.jenkins.plugins.coverage.api.NodeXmlStream;
 import io.jenkins.plugins.util.IntegrationTestWithJenkinsPerSuite;
 import org.apache.commons.lang3.math.Fraction;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ class CoverageXStreamInitializerITest extends IntegrationTestWithJenkinsPerSuite
     @Test
     void shouldRegisterCoverageConvertersBeforeLoadingBuilds() {
         assertThat(Run.XSTREAM2.getConverterLookup().lookupConverterForType(Fraction.class))
-                .isInstanceOf(CoverageXmlStream.FractionConverter.class);
+                .isInstanceOf(NodeXmlStream.FractionConverter.class);
     }
 
     @Test

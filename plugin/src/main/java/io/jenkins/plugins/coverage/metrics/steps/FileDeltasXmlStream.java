@@ -2,6 +2,7 @@ package io.jenkins.plugins.coverage.metrics.steps;
 
 import edu.hm.hafner.coverage.FileDeltas;
 import hudson.util.XStream2;
+import io.jenkins.plugins.coverage.api.NodeXmlStream;
 import io.jenkins.plugins.util.AbstractXmlStream;
 
 /**
@@ -18,7 +19,7 @@ class FileDeltasXmlStream extends AbstractXmlStream<FileDeltas> {
 
     @Override
     protected void configureXStream(final XStream2 xStream) {
-        CoverageXmlStream.registerConverters(xStream);
+        NodeXmlStream.registerConverters(xStream);
 
         xStream.alias("deltas", FileDeltas.class);
     }
