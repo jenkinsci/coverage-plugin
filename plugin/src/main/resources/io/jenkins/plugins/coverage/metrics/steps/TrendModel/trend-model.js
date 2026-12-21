@@ -5,7 +5,9 @@
     const FOOTER_SELECTOR = '.page-footer';
     const MIN_CHART_HEIGHT = 300;
     const BOTTOM_MARGIN = 40;
+    const CLICK_MARGIN = 30; // height of the legend and the data zoom
     let resizeTimeout;
+    let buildNumbers = []; // numbers of the builds on the X-axis
 
     const AREA_CHART_SELECTOR = '#area-chart';
     const ZERO_AXIS_SELECTOR = '#zero-axis';
@@ -123,6 +125,27 @@
         });
     }
 
+    // Returns the URL of this page for another build. Only the end of the path (<build>/<tab>/trend) is considered, so
+    // it does not matter if the page has been opened with a build number or a permalink (e.g. lastSuccessfulBuild).
+    function getUrlForBuild(buildNumber) {
+        return window.location.pathname.replace(/\/[^/]+(\/[^/]+\/trend\/?)$/, '/' + buildNumber + '$1');
+    }
+
+    // Opens the trend page of the clicked build. The build is identified by its position on the X-axis, since the
+    // labels of the X-axis are display names that are not necessarily unique.
+    function openClickedBuild(event) {
+        const chart = getChartInstance();
+        const isLegendOrDataZoom = event.offsetY <= CLICK_MARGIN || chart.getHeight() - event.offsetY <= CLICK_MARGIN;
+        if (isLegendOrDataZoom) {
+            return;
+        }
+        const index = chart.convertFromPixel('grid', [event.offsetX, event.offsetY])[0];
+        const buildNumber = buildNumbers[index];
+        if (buildNumber) {
+            window.location.assign(getUrlForBuild(buildNumber));
+        }
+    }
+
     function initializeControls() {
         const useAreaChart = readStoredBoolean('jenkins-coverage-trend-area-chart', !DEFAULT_USE_LINES);
         const zeroBasedYAxis = readStoredBoolean('jenkins-coverage-trend-zero-axis', DEFAULT_ZERO_BASED_Y_AXIS);
@@ -178,7 +201,13 @@
                 // to the series that are currently visible in the legend.
                 model.rangeMax = null;
             }
-            echartsJenkinsApi.renderConfigurableZoomableTrendChart('coverage-trend', model);
+            echartsJenkinsApi.renderConfigurableZoomableTrendChart('coverage-trend', model, null, null);
+            buildNumbers = model.buildNumbers;
+
+            // the chart instance is reused when the configuration changes, so register the handler only once
+            const renderer = getChartInstance().getZr();
+            renderer.off('click', openClickedBuild);
+            renderer.on('click', openClickedBuild);
 
             applyStoredLegendSelection();
             resizeChartOf(CHART_SELECTOR);
