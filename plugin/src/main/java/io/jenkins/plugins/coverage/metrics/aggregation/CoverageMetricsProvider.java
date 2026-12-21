@@ -8,12 +8,14 @@ import edu.hm.hafner.coverage.Node;
 import edu.hm.hafner.coverage.Value;
 import edu.hm.hafner.util.FilteredLog;
 import edu.hm.hafner.util.TreeString;
+import edu.hm.hafner.util.VisibleForTesting;
 import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageBuildAction;
 import io.jenkins.plugins.metrics.model.MetricsProvider;
 import io.jenkins.plugins.metrics.model.PathMatcher;
 import io.jenkins.plugins.metrics.model.PathPrefix;
+import io.jenkins.plugins.util.JenkinsFacade;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -36,6 +38,42 @@ import org.jenkinsci.plugins.variant.OptionalExtension;
 @OptionalExtension(requirePlugins = "metrics-aggregation")
 public class CoverageMetricsProvider extends MetricsProvider {
     static final String ID = "coverage";
+
+    private final JenkinsFacade jenkins;
+
+    /**
+     * Creates a new provider.
+     */
+    public CoverageMetricsProvider() {
+        this(new JenkinsFacade());
+    }
+
+    @VisibleForTesting
+    CoverageMetricsProvider(final JenkinsFacade jenkins) {
+        super();
+
+        this.jenkins = jenkins;
+    }
+
+    /**
+     * Returns the software metrics of the specified build that are reported by another provider as well. E.g., the
+     * software metrics that have been recorded with the step {@code recordMetrics} of the metrics aggregation plugin
+     * are also part of the coverage results if the reports have been recorded with the parser {@code METRICS}. These
+     * metrics are skipped by this provider, so they are not reported twice.
+     *
+     * @param run
+     *         the build to check
+     * @return the metrics that are reported by another provider
+     */
+    Set<Metric> getMetricsOfOtherProviders(final Run<?, ?> run) {
+        var others = jenkins.getExtensionsFor(MetricsProvider.class).stream()
+                .filter(provider -> !ID.equals(provider.getId()))
+                .toList();
+        return getProvidedMetrics().stream()
+                .filter(metric -> metric.getType() != MetricValueType.COVERAGE)
+                .filter(metric -> others.stream().anyMatch(provider -> provider.reportsMetric(run, metric)))
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(Metric.class)));
+    }
 
     @Override
     public String getId() {
@@ -89,9 +127,8 @@ public class CoverageMetricsProvider extends MetricsProvider {
      */
     @Override
     public Node createTree(final Run<?, ?> run, final FilteredLog log) {
-        var results = run.getActions(CoverageBuildAction.class).stream()
-                .map(action -> action.getResult().getAllFileNodes())
-                .toList();
+        var skipped = getMetricsOfOtherProviders(run);
+        var results = getFilesOfResults(run, skipped, log);
         var matcher = new PathMatcher(results.stream()
                 .map(filesOfResult -> filesOfResult.stream().map(this::getPath).collect(Collectors.toSet()))
                 .toList());
@@ -118,7 +155,7 @@ public class CoverageMetricsProvider extends MetricsProvider {
                     path = prefix.get() + original;
                     prefixed++;
                 }
-                var copy = (FileNode) file.copyTree();
+                var copy = copyWithout(file, skipped);
                 copy.setRelativePath(TreeString.valueOf(path));
                 packages.putIfAbsent(path, file.getParentName());
                 files.merge(path, copy, (existing, added) -> merge(existing, added, log));
@@ -135,6 +172,40 @@ public class CoverageMetricsProvider extends MetricsProvider {
         files.forEach(
                 (path, file) -> root.findOrCreatePackageNode(packages.get(path)).addChild(file));
         return root;
+    }
+
+    // the files of each coverage result
+    private List<List<FileNode>> getFilesOfResults(
+            final Run<?, ?> run, final Set<Metric> skipped, final FilteredLog log) {
+        if (!skipped.isEmpty()) {
+            log.logInfo("Skipping the metrics %s: they are reported by another provider", skipped);
+        }
+        return run.getActions(CoverageBuildAction.class).stream()
+                .map(action -> action.getResult().getAllFileNodes().stream()
+                        .filter(file -> skipped.isEmpty() || hasOtherMetrics(file, skipped))
+                        .toList())
+                .toList();
+    }
+
+    // files that contain only skipped metrics (e.g., the results of the parser METRICS) are skipped completely
+    private boolean hasOtherMetrics(final FileNode file, final Set<Metric> skipped) {
+        var metrics = file.getValueMetrics();
+        metrics.removeAll(skipped);
+        return !metrics.isEmpty();
+    }
+
+    // copies the file and its classes and methods without the values of the specified metrics
+    private FileNode copyWithout(final FileNode file, final Set<Metric> skipped) {
+        return (FileNode) copyWithout((Node) file, skipped);
+    }
+
+    private Node copyWithout(final Node node, final Set<Metric> skipped) {
+        var copy = node.copy();
+        node.getValues().stream()
+                .filter(value -> !skipped.contains(value.getMetric()))
+                .forEach(copy::addValue);
+        node.getChildren().forEach(child -> copy.addChild(copyWithout(child, skipped)));
+        return copy;
     }
 
     // Coverage results use different root folders for their paths (e.g., the software metrics might contain paths

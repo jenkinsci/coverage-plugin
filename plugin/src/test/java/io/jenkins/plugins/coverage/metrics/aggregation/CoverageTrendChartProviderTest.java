@@ -9,8 +9,10 @@ import edu.hm.hafner.coverage.Value;
 import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageBuildAction;
+import io.jenkins.plugins.metrics.model.MetricsProvider;
 import io.jenkins.plugins.metrics.model.TileSize;
 import io.jenkins.plugins.metrics.model.TrendChartDefinition;
+import io.jenkins.plugins.util.JenkinsFacade;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,7 @@ import org.junit.jupiter.api.Test;
 class CoverageTrendChartProviderTest {
     @Test
     void shouldUseIdAndNameOfCoverage() {
-        var provider = new CoverageTrendChartProvider();
+        var provider = createProvider();
 
         assertThat(provider.getId()).isEqualTo("coverage");
         assertThat(provider.getDisplayName()).isEqualTo(Messages.Coverage_displayName());
@@ -30,7 +32,7 @@ class CoverageTrendChartProviderTest {
 
     @Test
     void shouldHaveNoChartsWithoutResults() {
-        assertThat(new CoverageTrendChartProvider().createCharts(createRun())).isEmpty();
+        assertThat(createProvider().createCharts(createRun())).isEmpty();
     }
 
     @Test
@@ -43,7 +45,7 @@ class CoverageTrendChartProviderTest {
                 new Value(Metric.NCSS, 80),
                 new Value(Metric.FAN_OUT, 5));
 
-        var charts = new CoverageTrendChartProvider().createCharts(createRun(action));
+        var charts = createProvider().createCharts(createRun(action));
 
         assertThat(charts)
                 .extracting(TrendChartDefinition::getId)
@@ -70,7 +72,7 @@ class CoverageTrendChartProviderTest {
         when(coverage.hasCoverage()).thenReturn(true);
         var metrics = createAction("metrics", new Value(Metric.LOC, 120), new Value(Metric.NCSS, 80));
 
-        var charts = new CoverageTrendChartProvider().createCharts(createRun(coverage, metrics));
+        var charts = createProvider().createCharts(createRun(coverage, metrics));
 
         assertThat(charts)
                 .extracting(TrendChartDefinition::getId)
@@ -82,10 +84,36 @@ class CoverageTrendChartProviderTest {
     void shouldSkipCoverageChartWithoutCoverage() {
         var action = createAction("metrics", new Value(Metric.CYCLOMATIC_COMPLEXITY, 10));
 
-        var charts = new CoverageTrendChartProvider().createCharts(createRun(action));
+        var charts = createProvider().createCharts(createRun(action));
 
         assertThat(charts).extracting(TrendChartDefinition::getId).containsExactly("metrics.CYCLOMATIC_COMPLEXITY");
         assertThat(charts.get(0).getUrl()).contains("metrics");
+    }
+
+    @Test
+    void shouldSkipChartsOfMetricsThatAreReportedByOtherProviders() {
+        var action = createAction("metrics", new Value(Metric.LOC, 120), new Value(Metric.NCSS, 80));
+
+        var charts = createProvider(createOtherProvider("metrics", Metric.NCSS)).createCharts(createRun(action));
+
+        assertThat(charts).extracting(TrendChartDefinition::getId).containsExactly("metrics.LOC");
+    }
+
+    private CoverageTrendChartProvider createProvider(final MetricsProvider... others) {
+        return new CoverageTrendChartProvider(new CoverageMetricsProvider(createJenkins(others)));
+    }
+
+    private MetricsProvider createOtherProvider(final String id, final Metric metric) {
+        var other = mock(MetricsProvider.class);
+        when(other.getId()).thenReturn(id);
+        when(other.reportsMetric(any(), eq(metric))).thenReturn(true);
+        return other;
+    }
+
+    private JenkinsFacade createJenkins(final MetricsProvider... providers) {
+        var jenkins = mock(JenkinsFacade.class);
+        when(jenkins.getExtensionsFor(MetricsProvider.class)).thenReturn(List.of(providers));
+        return jenkins;
     }
 
     private Value createCoverage(final Metric metric) {
