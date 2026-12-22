@@ -3,6 +3,7 @@ package io.jenkins.plugins.coverage.metrics.steps;
 import hudson.init.InitMilestone;
 import hudson.init.Initializer;
 import hudson.model.Run;
+import io.jenkins.plugins.coverage.api.NodeXmlStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -32,7 +33,7 @@ public final class CoverageXStreamInitializer {
     @Initializer(before = InitMilestone.SYSTEM_CONFIG_ADAPTED)
     public static void registerConverters() {
         if (REGISTERED.compareAndSet(false, true)) {
-            CoverageXmlStream.registerConverters(Run.XSTREAM2);
+            NodeXmlStream.registerConverters(Run.XSTREAM2);
             CoverageBuildAction.registerValueListConverters(Run.XSTREAM2);
         }
     }

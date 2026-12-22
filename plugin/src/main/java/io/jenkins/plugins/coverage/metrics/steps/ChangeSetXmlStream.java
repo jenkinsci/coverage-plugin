@@ -2,7 +2,7 @@ package io.jenkins.plugins.coverage.metrics.steps;
 
 import edu.hm.hafner.coverage.ChangeSet;
 import hudson.util.XStream2;
-import io.jenkins.plugins.coverage.metrics.steps.CoverageXmlStream.IntegerSetConverter;
+import io.jenkins.plugins.coverage.api.NodeXmlStream.IntegerSetConverter;
 import io.jenkins.plugins.util.AbstractXmlStream;
 
 /**

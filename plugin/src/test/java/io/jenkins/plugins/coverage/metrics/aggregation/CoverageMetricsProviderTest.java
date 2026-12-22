@@ -14,6 +14,8 @@ import edu.hm.hafner.util.TreeString;
 import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageBuildAction;
+import io.jenkins.plugins.metrics.model.MetricsProvider;
+import io.jenkins.plugins.util.JenkinsFacade;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +29,7 @@ class CoverageMetricsProviderTest {
 
     @Test
     void shouldProvideCoverageAndSoftwareMetrics() {
-        var provider = new CoverageMetricsProvider();
+        var provider = createProvider();
 
         assertThat(provider.getId()).isEqualTo("coverage");
         assertThat(provider.getDisplayName()).isEqualTo("Coverage");
@@ -46,7 +48,7 @@ class CoverageMetricsProviderTest {
     void shouldCreateEmptyTreeWithoutCoverageResults() {
         var run = createRun();
 
-        var tree = new CoverageMetricsProvider().createTree(run, createLog());
+        var tree = createProvider().createTree(run, createLog());
 
         assertThat(tree.getAllFileNodes()).isEmpty();
     }
@@ -56,7 +58,7 @@ class CoverageMetricsProviderTest {
         var run = createRun(
                 createAction(createTree("A.java", Metric.LINE)), createAction(createTree("B.java", Metric.BRANCH)));
 
-        var tree = new CoverageMetricsProvider().createTree(run, createLog());
+        var tree = createProvider().createTree(run, createLog());
 
         assertThat(tree.getAllFileNodes()).extracting(Node::getName).containsExactlyInAnyOrder("A.java", "B.java");
         assertThat(tree.getValue(Metric.LINE)).isPresent();
@@ -74,7 +76,7 @@ class CoverageMetricsProviderTest {
         addComplexity(complexity, 5);
         var run = createRun(createAction(coverage), createAction(metrics), createAction(complexity));
 
-        var tree = new CoverageMetricsProvider().createTree(run, log);
+        var tree = createProvider().createTree(run, log);
 
         assertThat(tree).hasName("Coverage");
         assertThat(tree.getAllFileNodes()).singleElement().satisfies(file -> {
@@ -98,7 +100,7 @@ class CoverageMetricsProviderTest {
                 createAction(createTree("first", "A.java", Metric.LINE)),
                 createAction(createTree("second", "A.java", Metric.LINE)));
 
-        var tree = new CoverageMetricsProvider().createTree(run, log);
+        var tree = createProvider().createTree(run, log);
 
         assertThat(tree.getAllFileNodes()).hasSize(1);
         assertThat(log.getErrorMessages())
@@ -127,7 +129,7 @@ class CoverageMetricsProviderTest {
                 .addValue(new Value(Metric.LOC, 20));
         var run = createRun(createAction(jacoco), createAction(metrics));
 
-        var tree = new CoverageMetricsProvider().createTree(run, log);
+        var tree = createProvider().createTree(run, log);
 
         assertThat(tree.getAllFileNodes()).singleElement().satisfies(file -> {
             assertThat(file).hasRelativePath("module/" + PATH + "A.java");
@@ -145,13 +147,60 @@ class CoverageMetricsProviderTest {
         var tests = mock(CoverageBuildAction.class);
         when(tests.getAllValues(Baseline.PROJECT)).thenReturn(List.of(new Value(Metric.TESTS, 10)));
 
-        var provider = new CoverageMetricsProvider();
+        var provider = createProvider();
 
         assertThat(provider.reportsMetric(createRun(), Metric.TESTS)).isFalse();
         assertThat(provider.reportsMetric(createRun(coverage), Metric.TESTS)).isFalse();
         assertThat(provider.reportsMetric(createRun(coverage), Metric.LOC)).isTrue();
         assertThat(provider.reportsMetric(createRun(coverage, tests), Metric.TESTS))
                 .isTrue();
+    }
+
+    @Test
+    void shouldSkipMetricsThatAreReportedByOtherProviders() {
+        var log = createLog();
+        var coverage = createTree("A.java", Metric.LINE);
+        addComplexity(coverage, 3);
+        var metrics = new ModuleNode("metrics");
+        metrics.createPackageNode("edu.hm.hafner")
+                .createFileNode("B.java", TreeString.valueOf(PATH + "B.java"))
+                .createClassNode("edu.hm.hafner.B")
+                .createMethodNode("method", "()V")
+                .addValue(new Value(Metric.CYCLOMATIC_COMPLEXITY, 5));
+        var run = createRun(createAction(coverage), createAction(metrics));
+        var provider = createProvider(
+                createOtherProvider("metrics", Metric.CYCLOMATIC_COMPLEXITY),
+                createOtherProvider(CoverageMetricsProvider.ID, Metric.LOC));
+
+        assertThat(provider.getMetricsOfOtherProviders(run)).containsExactly(Metric.CYCLOMATIC_COMPLEXITY);
+
+        var tree = provider.createTree(run, log);
+
+        assertThat(tree.getAllFileNodes()).singleElement().satisfies(file -> {
+            assertThat(file).hasName("A.java").hasParentName("edu.hm.hafner");
+            assertThat(file.getValue(Metric.LINE)).isPresent();
+            assertThat(file.getValue(Metric.CYCLOMATIC_COMPLEXITY)).isEmpty();
+        });
+        assertThat(log.getInfoMessages())
+                .contains("Skipping the metrics [CYCLOMATIC_COMPLEXITY]: they are reported by another provider");
+        assertThat(coverage.getValue(Metric.CYCLOMATIC_COMPLEXITY)).isPresent();
+    }
+
+    private CoverageMetricsProvider createProvider(final MetricsProvider... others) {
+        return new CoverageMetricsProvider(createJenkins(others));
+    }
+
+    private MetricsProvider createOtherProvider(final String id, final Metric metric) {
+        var other = mock(MetricsProvider.class);
+        when(other.getId()).thenReturn(id);
+        when(other.reportsMetric(any(), eq(metric))).thenReturn(true);
+        return other;
+    }
+
+    private JenkinsFacade createJenkins(final MetricsProvider... providers) {
+        var jenkins = mock(JenkinsFacade.class);
+        when(jenkins.getExtensionsFor(MetricsProvider.class)).thenReturn(List.of(providers));
+        return jenkins;
     }
 
     private void addComplexity(final Node tree, final int complexity) {
