@@ -111,6 +111,44 @@ class CoverageMetricsProviderTest {
     }
 
     @Test
+    void shouldSkipLineCoverageThatIsDerivedFromMutations() {
+        var log = createLog();
+        var jacoco = createTree("jacoco", "A.java", Metric.LINE);
+        var pit = createTree("pit", "A.java", Metric.MUTATION);
+        addCoverage(pit, Metric.LINE, 1);
+        var run = createRun(createAction(jacoco), createAction(pit));
+
+        var tree = createProvider().createTree(run, log);
+
+        assertThat(tree.getAllFileNodes()).singleElement().satisfies(file -> {
+            assertThat(file.getValue(Metric.LINE)).contains(createCoverage(Metric.LINE, 5));
+            assertThat(file.getValue(Metric.MUTATION)).contains(createCoverage(Metric.MUTATION, 5));
+        });
+        assertThat(log.getInfoMessages())
+                .containsExactly("Skipping the line coverage of the mutation results: "
+                        + "it is derived from the mutations and reported by another coverage result");
+        assertThat(log.getErrorMessages()).isEmpty();
+        assertThat(pit.getValue(Metric.LINE)).isPresent();
+    }
+
+    @Test
+    void shouldUseLineCoverageOfMutationsIfNoOtherResultReportsLines() {
+        var log = createLog();
+        var pit = createTree("pit", "A.java", Metric.MUTATION);
+        addCoverage(pit, Metric.LINE, 1);
+        var run = createRun(createAction(pit), createAction(createTree("tests", "B.java", Metric.BRANCH)));
+
+        var tree = createProvider().createTree(run, log);
+
+        assertThat(tree.getAllFileNodes()).hasSize(2).first().satisfies(file -> {
+            assertThat(file).hasName("A.java");
+            assertThat(file.getValue(Metric.LINE)).contains(createCoverage(Metric.LINE, 1));
+        });
+        assertThat(log.getInfoMessages()).isEmpty();
+        assertThat(log.getErrorMessages()).isEmpty();
+    }
+
+    @Test
     void shouldMatchPathsOfResultsWithDifferentRootFolders() {
         var log = createLog();
         var jacoco = new ModuleNode("jacoco");
@@ -206,6 +244,18 @@ class CoverageMetricsProviderTest {
     private void addComplexity(final Node tree, final int complexity) {
         tree.getAllMethodNodes()
                 .forEach(method -> method.addValue(new Value(Metric.CYCLOMATIC_COMPLEXITY, complexity)));
+    }
+
+    private void addCoverage(final Node tree, final Metric metric, final int covered) {
+        tree.getAllMethodNodes().forEach(method -> method.addValue(createCoverage(metric, covered)));
+    }
+
+    private Value createCoverage(final Metric metric, final int covered) {
+        return new CoverageBuilder()
+                .withMetric(metric)
+                .withCovered(covered)
+                .withMissed(10 - covered)
+                .build();
     }
 
     private Run<?, ?> createRun(final CoverageBuildAction... actions) {
