@@ -130,11 +130,7 @@ public class CoverageMetricsProvider extends MetricsProvider {
     @Override
     public Node createTree(final Run<?, ?> run, final FilteredLog log) {
         var actions = run.getActions(CoverageBuildAction.class);
-        var skipped = getMetricsOfOtherProviders(run);
-        if (!skipped.isEmpty()) {
-            log.logInfo("Skipping the metrics %s: they are reported by another provider", skipped);
-        }
-        var skippedOfResults = getSkippedMetricsOfResults(actions, skipped, log);
+        var skippedOfResults = getSkippedMetricsOfResults(actions, getMetricsOfOtherProviders(run), log);
         var results = getFilesOfResults(actions, skippedOfResults);
         var matcher = new PathMatcher(results.stream()
                 .map(filesOfResult -> filesOfResult.stream().map(this::getPath).collect(Collectors.toSet()))
@@ -185,6 +181,9 @@ public class CoverageMetricsProvider extends MetricsProvider {
     // mutations, so it is secondary to the line coverage of a code coverage result
     private List<Set<Metric>> getSkippedMetricsOfResults(
             final List<CoverageBuildAction> actions, final Set<Metric> skipped, final FilteredLog log) {
+        if (!skipped.isEmpty()) {
+            log.logInfo("Skipping the metrics %s: they are reported by another provider", skipped);
+        }
         var hasLineCoverage =
                 actions.stream().anyMatch(action -> !isMutationResult(action) && reportsMetric(action, Metric.LINE));
         List<Set<Metric>> skippedOfResults = new ArrayList<>();
