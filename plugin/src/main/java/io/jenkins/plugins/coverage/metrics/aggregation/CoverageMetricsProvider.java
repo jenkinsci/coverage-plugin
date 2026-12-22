@@ -16,6 +16,7 @@ import io.jenkins.plugins.metrics.model.MetricsProvider;
 import io.jenkins.plugins.metrics.model.PathMatcher;
 import io.jenkins.plugins.metrics.model.PathPrefix;
 import io.jenkins.plugins.util.JenkinsFacade;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -119,7 +120,8 @@ public class CoverageMetricsProvider extends MetricsProvider {
      * {@link PathMatcher} first. Coverage metrics (e.g., line
      * coverage) that are reported for the same file by several results are logged as errors, for the software metrics
      * the worse value is used silently (e.g., the cyclomatic complexity is reported by JaCoCo and by the metrics
-     * parser).
+     * parser). The line coverage of mutation results (e.g., PIT) is derived from the mutations. It is skipped if
+     * another coverage result of the build (e.g., JaCoCo) reports the line coverage as well.
      *
      * @param run the run to get the coverage results from
      * @param log the logger for messages and errors
@@ -127,8 +129,9 @@ public class CoverageMetricsProvider extends MetricsProvider {
      */
     @Override
     public Node createTree(final Run<?, ?> run, final FilteredLog log) {
-        var skipped = getMetricsOfOtherProviders(run);
-        var results = getFilesOfResults(run, skipped, log);
+        var actions = run.getActions(CoverageBuildAction.class);
+        var skippedOfResults = getSkippedMetricsOfResults(actions, getMetricsOfOtherProviders(run), log);
+        var results = getFilesOfResults(actions, skippedOfResults);
         var matcher = new PathMatcher(results.stream()
                 .map(filesOfResult -> filesOfResult.stream().map(this::getPath).collect(Collectors.toSet()))
                 .toList());
@@ -155,7 +158,7 @@ public class CoverageMetricsProvider extends MetricsProvider {
                     path = prefix.get() + original;
                     prefixed++;
                 }
-                var copy = copyWithout(file, skipped);
+                var copy = copyWithout(file, skippedOfResults.get(result));
                 copy.setRelativePath(TreeString.valueOf(path));
                 packages.putIfAbsent(path, file.getParentName());
                 files.merge(path, copy, (existing, added) -> merge(existing, added, log));
@@ -174,17 +177,52 @@ public class CoverageMetricsProvider extends MetricsProvider {
         return root;
     }
 
-    // the files of each coverage result
-    private List<List<FileNode>> getFilesOfResults(
-            final Run<?, ?> run, final Set<Metric> skipped, final FilteredLog log) {
+    // the metrics to skip for each coverage result: the line coverage of mutation results is derived from the
+    // mutations, so it is secondary to the line coverage of a code coverage result
+    private List<Set<Metric>> getSkippedMetricsOfResults(
+            final List<CoverageBuildAction> actions, final Set<Metric> skipped, final FilteredLog log) {
         if (!skipped.isEmpty()) {
             log.logInfo("Skipping the metrics %s: they are reported by another provider", skipped);
         }
-        return run.getActions(CoverageBuildAction.class).stream()
-                .map(action -> action.getResult().getAllFileNodes().stream()
-                        .filter(file -> skipped.isEmpty() || hasOtherMetrics(file, skipped))
-                        .toList())
-                .toList();
+        var hasLineCoverage =
+                actions.stream().anyMatch(action -> !isMutationResult(action) && reportsMetric(action, Metric.LINE));
+        List<Set<Metric>> skippedOfResults = new ArrayList<>();
+        boolean skipsDerivedLines = false;
+        for (CoverageBuildAction action : actions) {
+            var skippedOfResult = EnumSet.noneOf(Metric.class);
+            skippedOfResult.addAll(skipped);
+            if (hasLineCoverage && isMutationResult(action) && reportsMetric(action, Metric.LINE)) {
+                skippedOfResult.add(Metric.LINE);
+                skipsDerivedLines = true;
+            }
+            skippedOfResults.add(skippedOfResult);
+        }
+        if (skipsDerivedLines) {
+            log.logInfo("Skipping the line coverage of the mutation results: "
+                    + "it is derived from the mutations and reported by another coverage result");
+        }
+        return skippedOfResults;
+    }
+
+    private boolean isMutationResult(final CoverageBuildAction action) {
+        return reportsMetric(action, Metric.MUTATION);
+    }
+
+    private boolean reportsMetric(final CoverageBuildAction action, final Metric metric) {
+        return action.getResult().getValue(metric).isPresent();
+    }
+
+    // the files of each coverage result
+    private List<List<FileNode>> getFilesOfResults(
+            final List<CoverageBuildAction> actions, final List<Set<Metric>> skippedOfResults) {
+        List<List<FileNode>> results = new ArrayList<>();
+        for (int result = 0; result < actions.size(); result++) {
+            var skipped = skippedOfResults.get(result);
+            results.add(actions.get(result).getResult().getAllFileNodes().stream()
+                    .filter(file -> skipped.isEmpty() || hasOtherMetrics(file, skipped))
+                    .toList());
+        }
+        return results;
     }
 
     // files that contain only skipped metrics (e.g., the results of the parser METRICS) are skipped completely
