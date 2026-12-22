@@ -81,6 +81,7 @@
               <ul>
                 <li>${%reason.1}</li>
                 <li>${%reason.2}</li>
+                <li>${%reason.3}</li>
               </ul>
             </j:when>
             <j:when test="${source.paintedSourceFile}">

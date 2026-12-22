@@ -13,6 +13,7 @@ import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.AbstractCoverageITest;
 import io.jenkins.plugins.coverage.metrics.AbstractCoverageTest;
 import io.jenkins.plugins.util.QualityGateResult;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -60,7 +61,7 @@ class CoverageViewModelITest extends AbstractCoverageITest {
 
     private CoverageViewModel createModel(final Node node) {
         return new CoverageViewModel(
-                mock(Run.class),
+                createRun(),
                 "id",
                 StringUtils.EMPTY,
                 node,
@@ -72,5 +73,11 @@ class CoverageViewModelITest extends AbstractCoverageITest {
                 new FilteredLog("Errors"),
                 Function.identity(),
                 Function.identity());
+    }
+
+    private Run<?, ?> createRun() {
+        Run<?, ?> run = mock(Run.class);
+        when(run.getRootDir()).thenReturn(new File("build-folder-without-source-files"));
+        return run;
     }
 }

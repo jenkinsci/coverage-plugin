@@ -23,6 +23,7 @@ import io.jenkins.plugins.coverage.metrics.AbstractCoverageTest;
 import io.jenkins.plugins.coverage.metrics.restapi.FileCoverageApiModel;
 import io.jenkins.plugins.coverage.metrics.steps.CoverageTableModel.CoverageRow;
 import io.jenkins.plugins.util.QualityGateResult;
+import java.io.File;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.function.Function;
@@ -205,7 +206,7 @@ class CoverageViewModelTest extends AbstractCoverageTest {
 
     private CoverageViewModel createModel(final Node node, final ChangeSet changes) {
         return new CoverageViewModel(
-                mock(Run.class),
+                createRun(),
                 "id",
                 StringUtils.EMPTY,
                 node,
@@ -217,5 +218,11 @@ class CoverageViewModelTest extends AbstractCoverageTest {
                 new FilteredLog("Errors"),
                 Function.identity(),
                 Function.identity());
+    }
+
+    private Run<?, ?> createRun() {
+        Run<?, ?> run = mock(Run.class);
+        when(run.getRootDir()).thenReturn(new File("build-folder-without-source-files"));
+        return run;
     }
 }

@@ -92,7 +92,7 @@ class GitForensicsITest extends AbstractCoverageITest {
         assertThat(getConsoleLog(build))
                 .contains(
                         "[Coverage] -> 18 files contain changes",
-                        "[Coverage] Zipping " + expectedNumberOfFilesToBeStored + " source files on agent");
+                        "[Coverage] Storing " + expectedNumberOfFilesToBeStored + " source code files for");
 
         verifyModifiedLinesCoverageApi(build);
     }

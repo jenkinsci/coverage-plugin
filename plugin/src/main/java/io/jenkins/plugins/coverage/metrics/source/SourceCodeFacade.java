@@ -4,9 +4,8 @@ import edu.hm.hafner.coverage.ChangeSet;
 import edu.hm.hafner.coverage.FileNode;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.Node;
-import edu.hm.hafner.util.FilteredLog;
 import hudson.FilePath;
-import hudson.model.Run;
+import io.jenkins.plugins.prism.SourceStore;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -40,11 +39,12 @@ import org.jsoup.parser.Parser;
  * instance of this class only.
  *
  * <p>
- * The source code files are stored as zipped original files (encoded as UTF-8) in the folder
- * {@code coverage-sources/<id>}, see {@link SourceCodeCopier}. The coverage is highlighted when a file is shown. Older
- * builds contain zipped HTML files instead, where the coverage has been painted on the agent during the build. Both
- * formats can be read: the HTML of the classic source code view is created on demand for the original files (see
- * {@link #readHtml(File, String, Node, FileNode, ChangeSet)}).
+ * The source code files are stored in the {@link SourceStore} of the build (encoded as UTF-8), see
+ * {@link SourceCodeCopier}. The coverage is highlighted when a file is shown. Older builds contain the source code
+ * files in the folder {@code coverage-sources/<id>}: either as zipped original files or as zipped HTML files, where
+ * the coverage has been painted on the agent during the build. All formats can be read: the HTML of the classic source
+ * code view is created on demand for the original files (see {@link #readHtml(File, String, Node, FileNode,
+ * ChangeSet)}).
  * </p>
  *
  * @author Ullrich Hafner
@@ -107,20 +107,6 @@ public class SourceCodeFacade {
     }
 
     /**
-     * Returns the name of the transfer archive that holds the painted sources for a single coverage result. The name
-     * is unique per coverage ID so that concurrent {@code recordCoverage} steps of the same build (which all share the
-     * same build folder on the controller) do not overwrite or delete each other's archive.
-     *
-     * @param id
-     *         the ID of the coverage results
-     *
-     * @return the ID-specific name of the transfer archive
-     */
-    static String getCoverageSourcesZip(final String id) {
-        return COVERAGE_SOURCES_DIRECTORY + "-" + sanitizeFilename(id) + ZIP_FILE_EXTENSION;
-    }
-
-    /**
      * Returns the source code of the specified file as HTML for the classic source code view: each line is a row of
      * a table, the coverage is highlighted using CSS classes. For original source code files, the HTML is created on
      * demand. For older builds, the stored HTML is returned.
@@ -173,6 +159,13 @@ public class SourceCodeFacade {
      *         if the file could not be read
      */
     public List<String> readLines(final File buildResults, final String id, final String path) throws IOException {
+        var store = SourceStore.of(buildResults.toPath());
+        var sourceFile = store.find(path, SourceCodeCopier.getConsumer(id));
+        if (sourceFile.isPresent()) {
+            try (var reader = new BufferedReader(store.openReader(sourceFile.get()))) {
+                return reader.lines().toList();
+            }
+        }
         try (var zip = new ZipFile(getSourceFile(buildResults, id, path), StandardCharsets.UTF_8)) {
             var entries = zip.entries();
             if (!entries.hasMoreElements()) {
@@ -186,8 +179,9 @@ public class SourceCodeFacade {
     }
 
     /**
-     * Returns whether the original source code file with the specified path has been stored. Older builds contain
-     * HTML files only, see {@link #canRead(File, String, String)}.
+     * Returns whether the original source code file with the specified path has been stored: either in the
+     * {@link SourceStore} or in the folder of the coverage plugin. Older builds contain HTML files only, see
+     * {@link #canRead(File, String, String)}.
      *
      * @param buildResults
      *         Jenkins directory for build results
@@ -199,7 +193,10 @@ public class SourceCodeFacade {
      * @return {@code true} if the original source code file is available, {@code false} otherwise
      */
     public boolean hasSourceFile(final File buildResults, final String id, final String path) {
-        return getSourceFile(buildResults, id, path).canRead();
+        return SourceStore.of(buildResults.toPath())
+                        .find(path, SourceCodeCopier.getConsumer(id))
+                        .isPresent()
+                || getSourceFile(buildResults, id, path).canRead();
     }
 
     private File getSourceFile(final File buildResults, final String id, final String path) {
@@ -269,72 +266,17 @@ public class SourceCodeFacade {
      * @return {@code true} whether source files has been stored, else {@code false}
      */
     public boolean hasStoredSourceCode(final File buildResults, final String id) {
+        if (SourceStore.of(buildResults.toPath()).hasFiles(SourceCodeCopier.getConsumer(id))) {
+            return true;
+        }
         var sourceFolder = new File(buildResults, COVERAGE_SOURCES_DIRECTORY);
         var elementFolder = new File(sourceFolder, id);
         var files = elementFolder.listFiles();
         return files != null && files.length > 0;
     }
 
-    String getCoverageSourcesDirectory(final String id) {
+    static String getCoverageSourcesDirectory(final String id) {
         return COVERAGE_SOURCES_DIRECTORY + "/" + id;
-    }
-
-    /**
-     * Copies the zipped source files from the agent to the controller and unpacks them in the coverage-sources folder
-     * of the current build.
-     *
-     * @param build
-     *         the build with the coverage result
-     * @param workspace
-     *         the workspace on the agent that created the ZIP file
-     * @param id
-     *         the ID of the coverage results, used to select the ID-specific transfer archive
-     * @param log
-     *         the log
-     *
-     * @throws InterruptedException
-     *         in case the user terminated the job
-     */
-    void copySourcesToBuildFolder(
-            final Run<?, ?> build, final FilePath workspace, final String id, final FilteredLog log)
-            throws InterruptedException {
-        var zipName = getCoverageSourcesZip(id);
-        var buildFolder = new FilePath(build.getRootDir()).child(COVERAGE_SOURCES_DIRECTORY);
-        FilePath buildZip = buildFolder.child(zipName);
-        var workspaceZip = workspace.child(zipName);
-
-        try {
-            workspaceZip.copyTo(buildZip);
-            log.logInfo("-> extracting...");
-            buildZip.unzip(buildFolder);
-            log.logInfo("-> done");
-        } catch (IOException exception) {
-            log.logException(exception, "Can't copy zipped sources from agent to controller");
-        } finally {
-            delete(buildZip, log);
-            delete(workspaceZip, log);
-        }
-    }
-
-    /**
-     * Deletes a file without throwing an IOException if the delete fails.
-     *
-     * @param file
-     *         the file to delete
-     * @param log
-     *         the log
-     *
-     * @throws InterruptedException
-     *         if the user terminated the job
-     */
-    private void delete(final FilePath file, final FilteredLog log) throws InterruptedException {
-        try {
-            if (file.exists()) {
-                file.delete();
-            }
-        } catch (IOException exception) {
-            log.logException(exception, "Can't delete temporary file: '%s'", file);
-        }
     }
 
     /**
