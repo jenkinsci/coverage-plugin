@@ -49,6 +49,7 @@ import java.util.function.Predicate;
  *
  * @author Ullrich Hafner
  */
+@SuppressWarnings("PMD.CouplingBetweenObjects")
 public class CoverageMarkerFactory {
     static final String DATA_COVERAGE = "coverage";
     static final String DATA_BASELINE = "baseline";
@@ -57,6 +58,7 @@ public class CoverageMarkerFactory {
     static final String BASELINE_INDIRECT = "indirect";
 
     private static final String SEPARATOR = ", ";
+    private static final String NO_PREFIX = "";
 
     /**
      * Creates the markers and the annotations of the lines of the specified file.
@@ -82,14 +84,59 @@ public class CoverageMarkerFactory {
                                 indirectChanges.get(line) > 0 ? LineCoverage.INCREASED : LineCoverage.DECREASED,
                                 modifiedLines.contains(line)))
                 .forEach(block -> markers.add(createMarker(block, BASELINE_INDIRECT)));
-        file.getMutationsPerLine()
-                .forEach((line, mutations) -> createMutationMarker(line, mutations, modifiedLines.contains(line))
-                        .ifPresent(markers::add));
+        markers.addAll(createMutationMarkers(file, NO_PREFIX, modifiedLines));
 
-        var annotations = file.getLinesWithCoverage().stream()
+        return new CoverageMarkers(markers, createAnnotations(file, indirectChanges));
+    }
+
+    /**
+     * Creates the markers and the annotations of the lines of the specified file for the source code view of another
+     * plugin: the coverage is shown by a stripe at the edge of the lines, and the markers are not part of the navigation.
+     * So the coverage does not hide the markers of other plugins. The changes with respect to the reference build and
+     * the mutations are not part of the result.
+     *
+     * @param file
+     *         the file with the coverage information
+     * @param id
+     *         the ID of the coverage results, used as prefix of the IDs of the markers
+     *
+     * @return the markers and the annotations of the lines
+     */
+    public CoverageMarkers createStripes(final FileNode file, final String id) {
+        var markers = group(file.getLinesWithCoverage(), line -> new LineState(getCoverage(file, line), false)).stream()
+                .map(block -> createBuilder(block, id).withGutter().build())
+                .toList();
+        return new CoverageMarkers(markers, createAnnotations(file, Map.of()));
+    }
+
+    /**
+     * Creates the markers of the lines with mutations that have not been killed, for the source code view of another
+     * plugin.
+     *
+     * @param file
+     *         the file with the mutations
+     * @param id
+     *         the ID of the coverage results, used as prefix of the IDs of the markers
+     *
+     * @return the markers
+     */
+    public List<Marker> createMutationMarkers(final FileNode file, final String id) {
+        return createMutationMarkers(file, id + "-", Set.of());
+    }
+
+    private List<Marker> createMutationMarkers(
+            final FileNode file, final String idPrefix, final Set<Integer> modifiedLines) {
+        return file.getMutationsPerLine().entrySet().stream()
+                .map(entry -> createMutationMarker(
+                        idPrefix, entry.getKey(), entry.getValue(), modifiedLines.contains(entry.getKey())))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    private List<LineAnnotation> createAnnotations(final FileNode file, final Map<Integer, Integer> indirectChanges) {
+        return file.getLinesWithCoverage().stream()
                 .map(line -> createAnnotation(file, line, indirectChanges))
                 .toList();
-        return new CoverageMarkers(markers, annotations);
     }
 
     private LineCoverage getCoverage(final FileNode file, final int line) {
@@ -121,23 +168,27 @@ public class CoverageMarkerFactory {
     }
 
     private Marker createMarker(final Block block, final String baseline) {
-        var coverage = block.state().coverage();
-        var builder = new MarkerBuilder()
-                .withId("%s-L%d-%d".formatted(baseline, block.start(), block.end()))
-                .withLineStart(block.start())
-                .withLineEnd(block.end())
-                .withSeverity(coverage.getSeverity())
-                .withData(DATA_COVERAGE, coverage.getName())
+        var builder = createBuilder(block, baseline)
                 .withData(DATA_BASELINE, baseline)
                 .withData(DATA_MODIFIED, String.valueOf(block.state().isModified()));
-        if (coverage.isNavigable()) {
+        if (block.state().coverage().isNavigable()) {
             builder.withNavigation();
         }
         return builder.build();
     }
 
+    private MarkerBuilder createBuilder(final Block block, final String idPrefix) {
+        var coverage = block.state().coverage();
+        return new MarkerBuilder()
+                .withId("%s-L%d-%d".formatted(idPrefix, block.start(), block.end()))
+                .withLineStart(block.start())
+                .withLineEnd(block.end())
+                .withSeverity(coverage.getSeverity())
+                .withData(DATA_COVERAGE, coverage.getName());
+    }
+
     private Optional<Marker> createMutationMarker(
-            final int line, final List<Mutation> mutations, final boolean isModified) {
+            final String idPrefix, final int line, final List<Mutation> mutations, final boolean isModified) {
         long killed = count(mutations, Mutation::isKilled);
         long survived = count(mutations, Mutation::hasSurvived);
         long notCovered = count(mutations, Mutation::isMissed);
@@ -145,7 +196,7 @@ public class CoverageMarkerFactory {
             return Optional.empty();
         }
         return Optional.of(new MarkerBuilder()
-                .withId("mutations-L" + line)
+                .withId(idPrefix + "mutations-L" + line)
                 .withLineStart(line)
                 .withSeverity(killed == 0 ? Severity.ERROR : Severity.WARNING)
                 .withTitle(Messages.SourceCode_Mutations_Title(killed, survived, notCovered))
