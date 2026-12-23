@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.*;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.model.Run;
 import io.jenkins.plugins.coverage.metrics.AbstractCoverageITest;
+import io.jenkins.plugins.coverage.metrics.source.SourceCodeFacade;
 import io.jenkins.plugins.prism.CollectOptions;
 import io.jenkins.plugins.prism.SourceCodeViewModel;
 import io.jenkins.plugins.prism.SourceStore;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 class CoverageMarkerProviderITest extends AbstractCoverageITest {
     private static final String FILE = "src/main/java/edu/hm/Foo.java";
     private static final String OTHER_FILE = "src/main/java/edu/other/Foo.java";
+    private static final String EMPTY_FILE = "src/main/java/edu/hm/Empty.java";
     private static final String JACOCO = "[[parser: 'JACOCO', pattern: 'jacoco.xml']]";
     private static final String PIT = "[[parser: 'PIT', pattern: 'pit.xml']]";
 
@@ -64,17 +66,49 @@ class CoverageMarkerProviderITest extends AbstractCoverageITest {
         var build = record(job, recordCoverage("jacoco", JACOCO, "NEVER"));
         assertThat(SourceStore.of(build).isEmpty()).isTrue();
 
-        SourceStore.of(build)
-                .collect(
-                        build,
-                        getWorkspace(job),
-                        List.of(FILE, OTHER_FILE),
-                        new CollectOptions.Builder("other", "id").build(),
-                        new FilteredLog("Errors"));
+        store(job, build, FILE, OTHER_FILE);
 
         assertThat(createView(build, FILE).getElementsByClass("prism-marker"))
                 .extracting(e -> e.attr("id"))
                 .containsExactly("coverage-jacoco-L2-2", "coverage-jacoco-L3-3");
+    }
+
+    @Test
+    void shouldShowNothingForFileWithoutCoveredLines() throws IOException {
+        var build = record(createJob(), recordCoverage("jacoco", JACOCO, "LAST_BUILD"));
+
+        assertThat(createView(build, EMPTY_FILE).getElementsByClass("prism-marker"))
+                .isEmpty();
+    }
+
+    @Test
+    void shouldFindFileByNameInReportOrBySuffix() throws InterruptedException {
+        var job = createJob();
+        var build = record(job, recordCoverage("jacoco", JACOCO, "NEVER"));
+        var alias = "./" + FILE;
+        store(job, build, alias, OTHER_FILE);
+        var file = SourceStore.of(build).find(FILE).orElseThrow();
+        var facade = new SourceCodeFacade();
+
+        assertThat(facade.isStoredAs(build.getRootDir(), "jacoco", alias, file)).isTrue();
+        assertThat(facade.isStoredAs(build.getRootDir(), "jacoco", "edu/hm/Foo.java", file))
+                .isTrue();
+        assertThat(facade.isStoredAs(build.getRootDir(), "jacoco", OTHER_FILE, file))
+                .isFalse();
+        assertThat(facade.isStoredAs(build.getRootDir(), "jacoco", "Foo.java", file))
+                .as("Several files with the same name")
+                .isFalse();
+    }
+
+    private void store(final WorkflowJob job, final Run<?, ?> build, final String... files)
+            throws InterruptedException {
+        SourceStore.of(build)
+                .collect(
+                        build,
+                        getWorkspace(job),
+                        List.of(files),
+                        new CollectOptions.Builder("other", "id").build(),
+                        new FilteredLog("Errors"));
     }
 
     private Document createView(final Run<?, ?> build, final String path) throws IOException {
@@ -103,6 +137,7 @@ class CoverageMarkerProviderITest extends AbstractCoverageITest {
         var job = createPipeline();
         createFileInWorkspace(job, FILE, "class Foo {\n  int a;\n  int b;\n}\n");
         createFileInWorkspace(job, OTHER_FILE, "class Foo {}\n");
+        createFileInWorkspace(job, EMPTY_FILE, "interface Empty {}\n");
         createFileInWorkspace(job, "jacoco.xml", """
                 <report name="jacoco">
                   <package name="edu/hm">
@@ -112,6 +147,8 @@ class CoverageMarkerProviderITest extends AbstractCoverageITest {
                       <line nr="3" mi="1" ci="0" mb="0" cb="0"/>
                       <counter type="LINE" missed="1" covered="1"/>
                     </sourcefile>
+                    <class name="edu/hm/Empty" sourcefilename="Empty.java"/>
+                    <sourcefile name="Empty.java"/>
                   </package>
                   <package name="edu/other">
                     <class name="edu/other/Foo" sourcefilename="Foo.java"/>
