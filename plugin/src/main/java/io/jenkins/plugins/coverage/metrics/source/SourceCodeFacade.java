@@ -5,6 +5,7 @@ import edu.hm.hafner.coverage.FileNode;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.Node;
 import hudson.FilePath;
+import io.jenkins.plugins.prism.SourceFile;
 import io.jenkins.plugins.prism.SourceStore;
 import java.io.BufferedReader;
 import java.io.File;
@@ -197,6 +198,34 @@ public class SourceCodeFacade {
                         .find(path, SourceCodeCopier.getConsumer(id))
                         .isPresent()
                 || getSourceFile(buildResults, id, path).canRead();
+    }
+
+    /**
+     * Returns whether the source code of the specified path is the specified file of the {@link SourceStore}. The file
+     * might have been stored by another plugin only: then the path must be the end of the path of a single file in the
+     * store, e.g., if the path is relative to a source folder.
+     *
+     * @param buildResults
+     *         Jenkins directory for build results
+     * @param id
+     *         ID of the coverage results
+     * @param path
+     *         the path of the source code file in the coverage results
+     * @param file
+     *         the file in the store
+     *
+     * @return {@code true} if the path refers to the file, {@code false} otherwise
+     */
+    public boolean isStoredAs(final File buildResults, final String id, final String path, final SourceFile file) {
+        var isCandidate = file.getAliases().contains(path) || ("/" + file.getPath()).endsWith("/" + path);
+        if (!isCandidate) {
+            return false;
+        }
+        var store = SourceStore.of(buildResults.toPath());
+        return store.find(path, SourceCodeCopier.getConsumer(id))
+                .or(() -> store.findBySuffix(path))
+                .filter(stored -> stored.getPath().equals(file.getPath()))
+                .isPresent();
     }
 
     private File getSourceFile(final File buildResults, final String id, final String path) {

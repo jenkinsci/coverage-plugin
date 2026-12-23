@@ -157,6 +157,26 @@ class CoverageMarkerFactoryTest {
     }
 
     /**
+     * Verifies that the coverage for other plugins is shown by stripes that are not part of the navigation.
+     */
+    @Test
+    void shouldCreateStripes() {
+        var coverage = new CoverageMarkerFactory().createStripes(createFile(), "jacoco");
+
+        assertThat(coverage.markers())
+                .extracting(Marker::getId, Marker::getSeverity, Marker::isGutter, Marker::isNavigable)
+                .containsExactly(
+                        tuple("jacoco-L1-2", Severity.SUCCESS, true, false),
+                        tuple("jacoco-L3-4", Severity.ERROR, true, false),
+                        tuple("jacoco-L6-6", Severity.ERROR, true, false),
+                        tuple("jacoco-L7-7", Severity.WARNING, true, false));
+        assertThat(coverage.annotations())
+                .extracting(LineAnnotation::line, LineAnnotation::text)
+                .containsExactly(
+                        tuple(1, "1"), tuple(2, "1"), tuple(3, "0"), tuple(4, "0"), tuple(6, "0"), tuple(7, "1/2"));
+    }
+
+    /**
      * Verifies that HTML in the description of a mutation is escaped.
      */
     @Test
