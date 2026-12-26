@@ -48,7 +48,7 @@
     </l:app-bar>
 
     <div class="coverage-body">
-      <cov:sidepanel id="${it.id}"/>
+      <cov:sidepanel id="${it.id}" tab="${it.tab}"/>
 
       <div class="content">
         <div class="coverage-dashboard" data-report-id="${it.id}">

@@ -7,6 +7,9 @@
     <st:attribute name="id" type="String" use="required">
       The ID of the coverage results.
     </st:attribute>
+    <st:attribute name="tab" type="io.jenkins.plugins.coverage.metrics.steps.RunTab" use="required">
+      The coverage tab of the run. The link to the trend is shown only if there are at least two builds with results.
+    </st:attribute>
     <st:attribute name="active">
       The URL of the task that should be shown as selected (e.g., 'table'). Required only for pages that are
       subpages of a task, e.g., the details page of a file. All other tasks are selected by Jenkins core if the
@@ -24,9 +27,11 @@
       <l:task title="${%Overview}"
               icon="symbol-grid-outline plugin-ionicons-api"
               href="${url + '/' + id + '/overview'}"/>
-      <l:task title="${%Trend}"
-              icon="symbol-trending-up-outline plugin-ionicons-api"
-              href="${url + '/' + id + '/trend'}"/>
+      <j:if test="${tab.hasTrend(id)}">
+        <l:task title="${%Trend}"
+                icon="symbol-trending-up-outline plugin-ionicons-api"
+                href="${url + '/' + id + '/trend'}"/>
+      </j:if>
       <l:task title="${%Treemap}"
               icon="symbol-apps-outline plugin-ionicons-api"
               href="${url + '/' + id + '/treemap'}"/>

@@ -42,7 +42,7 @@
     </l:app-bar>
 
     <div class="coverage-body">
-      <cov:sidepanel id="${it.id}" active="table"/>
+      <cov:sidepanel id="${it.id}" tab="${it.tab}" active="table"/>
 
       <div class="content coverage-file-details">
 

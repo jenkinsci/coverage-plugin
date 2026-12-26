@@ -33,7 +33,7 @@
     </l:app-bar>
 
     <div class="coverage-body">
-      <cov:sidepanel id="${it.id}"/>
+      <cov:sidepanel id="${it.id}" tab="${it.tab}"/>
 
       <div class="content coverage-hotspots">
         <l:card title="${%histogram-title}">

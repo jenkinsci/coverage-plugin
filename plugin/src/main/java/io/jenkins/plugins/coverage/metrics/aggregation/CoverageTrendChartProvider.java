@@ -32,7 +32,8 @@ import org.jenkinsci.plugins.variant.OptionalExtension;
  * code are reported by JaCoCo and by the metrics parser), there is only one chart for this metric: the result without
  * coverage (i.e., the result of the software metrics) wins. Metrics that are reported by another provider (e.g., the
  * software metrics of the step {@code recordMetrics}) are skipped, see
- * {@link CoverageMetricsProvider#getMetricsOfOtherProviders(Run)}.
+ * {@link CoverageMetricsProvider#getMetricsOfOtherProviders(Run)}. The charts of a result are available as soon as at
+ * least two builds have this result.
  *
  * @author Ullrich Hafner
  */
@@ -77,7 +78,9 @@ public class CoverageTrendChartProvider extends TrendChartProvider {
 
     @Override
     public List<TrendChartDefinition> createCharts(final Run<?, ?> run) {
-        var actions = run.getActions(CoverageBuildAction.class);
+        var actions = run.getActions(CoverageBuildAction.class).stream()
+                .filter(CoverageBuildAction::hasMultipleResults)
+                .toList();
 
         List<TrendChartDefinition> charts = new ArrayList<>();
         actions.stream()

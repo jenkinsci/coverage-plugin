@@ -36,6 +36,20 @@ class CoverageTrendChartProviderTest {
     }
 
     @Test
+    void shouldHaveNoChartsForResultsOfSingleBuild() {
+        var coverage = createAction("coverage", createCoverage(Metric.LINE), new Value(Metric.LOC, 100));
+        when(coverage.hasMultipleResults()).thenReturn(false);
+
+        assertThat(createProvider().createCharts(createRun(coverage))).isEmpty();
+
+        var metrics = createAction("metrics", new Value(Metric.NCSS, 80));
+
+        assertThat(createProvider().createCharts(createRun(coverage, metrics)))
+                .extracting(TrendChartDefinition::getId)
+                .containsExactly("metrics.NCSS");
+    }
+
+    @Test
     void shouldCreateCoverageChartAndChartPerAbsoluteMetric() {
         var action = createAction(
                 "coverage",
@@ -134,6 +148,7 @@ class CoverageTrendChartProviderTest {
         var action = mock(CoverageBuildAction.class);
         when(action.getUrlName()).thenReturn(id);
         when(action.getDisplayName()).thenReturn("Code Coverage");
+        when(action.hasMultipleResults()).thenReturn(true);
         when(action.getAllValues(Baseline.PROJECT)).thenReturn(List.of(values));
         return action;
     }

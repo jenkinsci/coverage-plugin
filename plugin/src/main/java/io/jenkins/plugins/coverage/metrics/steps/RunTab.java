@@ -106,6 +106,21 @@ public class RunTab extends Tab {
     }
 
     /**
+     * Returns whether the trend of the specified coverage results can be shown. A trend needs at least two builds with
+     * results.
+     *
+     * @param id
+     *         the URL name of the coverage action
+     *
+     * @return {@code true} if the trend can be shown, {@code false} otherwise
+     */
+    public boolean hasTrend(final String id) {
+        return getActions().stream()
+                .filter(action -> id.equals(action.getUrlName()))
+                .anyMatch(CoverageBuildAction::hasMultipleResults);
+    }
+
+    /**
      * Returns the overviews of all coverage results of the run, in the order of the results.
      *
      * @return the overviews
