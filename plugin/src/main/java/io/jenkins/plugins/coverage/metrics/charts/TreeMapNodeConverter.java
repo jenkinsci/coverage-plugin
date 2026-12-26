@@ -22,7 +22,9 @@ import io.jenkins.plugins.coverage.metrics.model.ElementFormatter;
 import io.jenkins.plugins.echarts.JenkinsPalette;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Converts a tree of {@link Node coverage nodes} to a corresponding tree of
@@ -33,6 +35,7 @@ import java.util.Optional;
 public class TreeMapNodeConverter {
     private static final ElementFormatter FORMATTER = new ElementFormatter();
     private static final double PERCENT = 100.0;
+    private static final int NUMBER_OF_COMMON_VALUES = 2; // size and tooltip
 
     /**
      * Returns the numeric value of the specified value on the scale that is shown to the user. Metrics that are
@@ -261,6 +264,11 @@ public class TreeMapNodeConverter {
      * methods of a file), while the size of each node is still derived from the overall value of the metric. Container
      * metrics do not support aggregations, so these metrics always use the overall value.
      *
+     * <p>
+     * The values of a node are the size and the tooltip. The values of a file additionally contain the hash code of the
+     * path (i.e., the URL of the details of the file) and the path.
+     * </p>
+     *
      * @param node
      *         The root node of the tree to be converted
      * @param metric
@@ -335,20 +343,49 @@ public class TreeMapNodeConverter {
         }
         var tooltip = getTooltip(value, aggregation);
 
-        if (node instanceof FileNode) { // stop recursion and create a colored leaf
+        if (node instanceof FileNode file) { // stop recursion and create a colored leaf
+            var path = file.getRelativePath();
             return new LabeledTreeMapNode(
-                    getId(node), node.getName(), new ItemStyle(fillColor), label, label, sizeValue, tooltip);
+                    getId(node),
+                    node.getName(),
+                    new ItemStyle(fillColor),
+                    label,
+                    label,
+                    sizeValue,
+                    tooltip,
+                    String.valueOf(path.hashCode()),
+                    path);
         }
 
-        var boldFill = new ItemStyle(fillColor, fillColor, 4);
-        var treeNode = new LabeledTreeMapNode(getId(node), node.getName(), boldFill, label, label, sizeValue, tooltip);
-
-        node.getChildren().stream()
+        var children = node.getChildren().stream()
                 .map(n -> toThresholdTreeMapNode(n, metric, aggregation, greenThreshold, redThreshold, colorProvider))
                 .flatMap(Optional::stream)
-                .forEach(treeNode::insertNode); // recursively build the tree
+                .toList(); // recursively build the tree
+
+        var boldFill = new ItemStyle(fillColor, fillColor, 4);
+        var treeNode = new LabeledTreeMapNode(
+                getId(node),
+                node.getName(),
+                boldFill,
+                label,
+                label,
+                sizeValue,
+                Stream.concat(Stream.of(tooltip), getDetailsOfSingleFile(children).stream())
+                        .toArray(String[]::new));
+        children.forEach(treeNode::insertNode);
 
         return treeNode;
+    }
+
+    // A package that contains only a single file is merged with this file, see
+    // LabeledTreeMapNode#collapseEmptyPackages: the values of the package are preserved, so it must provide the hash
+    // code and the path of the file as well.
+    private List<String> getDetailsOfSingleFile(final List<LabeledTreeMapNode> children) {
+        if (children.size() == 1) {
+            var values = children.get(0).getValue();
+            return values.subList(NUMBER_OF_COMMON_VALUES, values.size());
+        }
+        return List.of();
     }
 
     private String getTooltip(final Value value, final MetricAggregation aggregation) {

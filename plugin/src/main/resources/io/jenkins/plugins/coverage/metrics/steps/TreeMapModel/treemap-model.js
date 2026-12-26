@@ -1,8 +1,9 @@
-/* global $, proxy, echarts, CoverageColorScale, CoverageMetricIcons */
+/* global $, proxy, echarts, echartsJenkinsApi, CoverageColorScale, CoverageMetricIcons */
 
 (function ($) {
     const CHART_ID = 'hierarchy-tree';
     const CHART_SELECTOR = '#' + CHART_ID;
+    const DETAILS_ID = 'hierarchy-details';
     const SELECT_SELECTOR = '#hierarchy-metric-select';
     const AGGREGATION_SELECTOR = '#hierarchy-aggregation-select';
     const OVERALL = 'OVERALL';
@@ -134,6 +135,20 @@
         ];
     }
 
+    // Returns the details of a file. The values of a file are the size, the tooltip, the hash code of the path, and the
+    // path, see TreeMapNodeConverter. Packages have no details, unless they are merged with their only file.
+    function getDetails(node) {
+        const [, , hash, path] = node.value;
+        if (!hash || (node.children && node.children.length > 0)) {
+            return undefined;
+        }
+        return {
+            name: path.substring(path.lastIndexOf('/') + 1),
+            url: document.querySelector(CHART_SELECTOR).getAttribute('data-base-url') + encodeURIComponent(hash),
+            tooltip: path
+        };
+    }
+
     function createHierarchyTreeMap(coverageTree, coverageMetric) {
         const treeChartDiv = $(CHART_SELECTOR);
         const treeChart = treeChartDiv[0].echart || echarts.init(treeChartDiv[0]);
@@ -198,6 +213,7 @@
             ]
         };
         treeChart.setOption(option, {notMerge: true});
+        echartsJenkinsApi.showTreeMapDetailsLink(treeChart, DETAILS_ID, getDetails);
         treeChart.resize();
     }
 

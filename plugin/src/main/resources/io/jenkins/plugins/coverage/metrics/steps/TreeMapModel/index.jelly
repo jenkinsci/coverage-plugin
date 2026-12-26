@@ -1,5 +1,5 @@
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout" xmlns:cov="/coverage">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout" xmlns:cov="/coverage" xmlns:c="/charts">
 
   <st:header name="Content-Type" value="text/html;charset=UTF-8"/>
 
@@ -72,7 +72,9 @@
 
       <div class="content">
         <l:card title="${%Treemap}">
-          <div id="hierarchy-tree" class="graph-cursor-pointer tree-chart" data-report-id="${it.id}"/>
+          <c:treemap-details-link id="hierarchy-details"/>
+          <div id="hierarchy-tree" class="graph-cursor-pointer tree-chart" data-report-id="${it.id}"
+               data-base-url="${rootURL}/${it.object.url}${it.id}/"/>
         </l:card>
       </div>
     </div>
