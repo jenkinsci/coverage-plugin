@@ -88,7 +88,7 @@ The code coverage plug-in provides the following features when added as a post-b
 
   ![Quality Gate Result](images/quality-gates-result.png)
 
-* Treemap and scatter plot: The treemap shows the hierarchy of the project colored by the value of a selectable metric, the scatter plot shows the files of the project with two selectable metrics as coordinates (e.g., line coverage and complexity). In both views you can choose whether the overall, the maximum, or the minimum value of the selected metrics should be shown, e.g., the maximum cyclomatic complexity of all methods of a file rather than the total complexity of the file. The size of the treemap nodes and of the scatter plot points always uses the overall value.
+* Treemap and scatter plot: The treemap shows the hierarchy of the project colored by the value of a selectable metric, the scatter plot shows the files of the project with two selectable metrics as coordinates (e.g., line coverage and complexity). In both views you can choose whether the overall, the maximum, or the minimum value of the selected metrics should be shown, e.g., the maximum cyclomatic complexity of all methods of a file rather than the total complexity of the file. The size of the treemap nodes and of the scatter plot points always uses the overall value. A click on a file in the treemap zooms in and shows a link to the details of this file above the treemap.
 
 * Cyclomatic Complexity and LOC metrics: Several coverage parsers support the measurement of cyclomatic complexity and lines of code. These metrics are now computed and recorded as well:
 

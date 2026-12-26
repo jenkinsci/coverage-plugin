@@ -2,6 +2,7 @@ package io.jenkins.plugins.coverage.metrics.charts;
 
 import static org.assertj.core.api.Assertions.*;
 
+import edu.hm.hafner.coverage.Coverage.CoverageBuilder;
 import edu.hm.hafner.coverage.FileNode;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.MetricAggregation;
@@ -174,6 +175,53 @@ class TreeMapNodeConverterTest extends AbstractCoverageTest {
                 .usingRecursiveComparison()
                 .isEqualTo(new TreeMapNodeConverter()
                         .toThresholdTreeChartModel(tree, Metric.FILE, 100.0, 0.0, COLOR_PROVIDER));
+    }
+
+    @Test
+    void shouldProvideHashAndPathOfFiles() {
+        var tree = new ModuleNode("module");
+        addFile(tree, "edu.hm.several", "A.java");
+        addFile(tree, "edu.hm.several", "B.java");
+        addFile(tree, "edu.hm.single", "C.java");
+
+        var root = new TreeMapNodeConverter().toThresholdTreeChartModel(tree, Metric.LINE, 100.0, 0.0, COLOR_PROVIDER);
+
+        assertThat(root.getValue()).hasSize(2);
+        assertThat(getDetails(findNode(root, "A.java"))).containsExactly(hash("several/A.java"), "several/A.java");
+        assertThat(getDetails(findNode(root, "B.java"))).containsExactly(hash("several/B.java"), "several/B.java");
+        assertThat(getDetails(findNode(root, "several")))
+                .as("packages with several files have no details")
+                .isEmpty();
+    }
+
+    @Test
+    void shouldProvideHashAndPathIfPackageIsMergedWithSingleFile() {
+        var tree = new ModuleNode("module");
+        addFile(tree, "first", "A.java");
+        addFile(tree, "second", "B.java");
+
+        var root = new TreeMapNodeConverter().toThresholdTreeChartModel(tree, Metric.LINE, 100.0, 0.0, COLOR_PROVIDER);
+
+        assertThat(root.getChildren())
+                .allSatisfy(file -> assertThat(file.getChildren()).isEmpty());
+        assertThat(getDetails(findNode(root, "first.A.java"))).containsExactly(hash("first/A.java"), "first/A.java");
+        assertThat(getDetails(findNode(root, "second.B.java"))).containsExactly(hash("second/B.java"), "second/B.java");
+    }
+
+    private void addFile(final ModuleNode module, final String packageName, final String fileName) {
+        var folder = packageName.substring(packageName.lastIndexOf('.') + 1);
+        var file = new FileNode(fileName, folder + "/" + fileName);
+        file.addValue(
+                new CoverageBuilder(Metric.LINE).withCovered(3).withMissed(1).build());
+        module.findOrCreatePackageNode(packageName).addChild(file);
+    }
+
+    private String hash(final String path) {
+        return String.valueOf(path.hashCode());
+    }
+
+    private List<String> getDetails(final LabeledTreeMapNode node) {
+        return node.getValue().subList(2, node.getValue().size());
     }
 
     private String getComplexityColor(final double value) {
