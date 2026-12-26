@@ -434,6 +434,38 @@ class RunTabTest extends AbstractCoverageTest {
                 .doesNotContain("Line Coverage", "Branch Coverage");
     }
 
+    /**
+     * Verifies that the trend can be shown only if a previous build has results with the same ID. Builds without such
+     * results are skipped.
+     *
+     * @param buildFolder
+     *         the build folder of the created build
+     */
+    @Test
+    void shouldHaveTrendIfPreviousBuildHasSameResults(@TempDir final Path buildFolder) {
+        var build = createViewModel(true, buildFolder).getOwner();
+        var tab = new RunTab(build);
+
+        assertThat(tab.hasTrend(ID)).isFalse();
+
+        Run<?, ?> buildWithOtherResults = mock(Run.class);
+        var other = mock(CoverageBuildAction.class);
+        when(other.getUrlName()).thenReturn("other");
+        when(buildWithOtherResults.getActions(CoverageBuildAction.class)).thenReturn(List.of(other));
+        when(build.getPreviousBuild()).thenAnswer(i -> buildWithOtherResults);
+
+        assertThat(tab.hasTrend(ID)).isFalse();
+
+        Run<?, ?> buildWithSameResults = mock(Run.class);
+        var same = mock(CoverageBuildAction.class);
+        when(same.getUrlName()).thenReturn(ID);
+        when(buildWithSameResults.getActions(CoverageBuildAction.class)).thenReturn(List.of(same));
+        when(buildWithOtherResults.getPreviousBuild()).thenAnswer(i -> buildWithSameResults);
+
+        assertThat(tab.hasTrend(ID)).isTrue();
+        assertThat(tab.hasTrend("other")).isFalse();
+    }
+
     @Test
     void shouldProvideTreeMapModel(@TempDir final Path buildFolder) {
         var viewModel = createViewModel(true, buildFolder);

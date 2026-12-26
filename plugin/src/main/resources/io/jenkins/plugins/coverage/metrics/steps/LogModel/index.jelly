@@ -11,7 +11,7 @@
     <l:app-bar title="${it.displayName}"/>
 
     <div class="coverage-body">
-      <cov:sidepanel id="${it.id}"/>
+      <cov:sidepanel id="${it.id}" tab="${it.tab}"/>
 
       <div class="content coverage-log-cards">
         <j:if test="${it.hasErrors()}">

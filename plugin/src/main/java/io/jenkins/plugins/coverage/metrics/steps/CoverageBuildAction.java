@@ -20,6 +20,7 @@ import io.jenkins.plugins.coverage.api.NodeXmlStream.MetricFractionMapConverter;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.model.CoverageStatistics;
 import io.jenkins.plugins.coverage.metrics.model.ElementFormatter;
+import io.jenkins.plugins.echarts.BuildActionIterator;
 import io.jenkins.plugins.forensics.reference.ReferenceBuild;
 import io.jenkins.plugins.util.AbstractXmlStream;
 import io.jenkins.plugins.util.BuildAction;
@@ -678,6 +679,22 @@ public final class CoverageBuildAction extends BuildAction<Node> implements Stap
      */
     public boolean hasCoverage() {
         return getAllValues(Baseline.PROJECT).stream().map(Value::getMetric).anyMatch(Metric::isCoverage);
+    }
+
+    /**
+     * Returns whether a previous build has results with the same ID, so that a trend can be shown. Only the builds up
+     * to the previous result are loaded.
+     *
+     * @return {@code true} if there are at least two builds with results, {@code false} if there are only the results
+     *         of this action
+     */
+    public boolean hasMultipleResults() {
+        var history = new BuildActionIterator<>(
+                CoverageBuildAction.class,
+                Optional.of(this),
+                action -> getUrlName().equals(action.getUrlName()));
+        history.next(); // the results of this action
+        return history.hasNext();
     }
 
     /**
