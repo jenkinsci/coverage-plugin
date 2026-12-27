@@ -209,7 +209,7 @@ class SourceCodeCopierITest extends IntegrationTestWithJenkinsPerSuite {
      *         if copying has been interrupted
      */
     @Test
-    @Issue("771")
+    @Issue("https://github.com/jenkinsci/coverage-plugin/issues/771")
     void shouldNotTouchTheWorkspace(@TempDir final Path workspace, @TempDir final Path buildFolder)
             throws IOException, InterruptedException {
         Path existingDir = workspace.resolve(ID);
