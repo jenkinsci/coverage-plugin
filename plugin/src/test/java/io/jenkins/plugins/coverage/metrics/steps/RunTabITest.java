@@ -36,7 +36,7 @@ class RunTabITest extends AbstractCoverageITest {
      */
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"coverage/overview", "coverage/overview/", "coverage/table"})
-    @Issue("jenkinsci/jenkins#27745")
+    @Issue("https://github.com/jenkinsci/jenkins/issues/27745")
     void shouldRedirectToRunIfRunHasNoCoverageResults(final String page) throws IOException, SAXException {
         Run<?, ?> run = buildSuccessfully(createFreeStyleProject());
 

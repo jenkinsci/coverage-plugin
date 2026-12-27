@@ -672,7 +672,7 @@ class CoveragePluginITest extends AbstractCoverageITest {
     }
 
     @Test
-    @Issue("785")
+    @Issue("https://github.com/jenkinsci/coverage-plugin/issues/785")
     void shouldIgnoreErrors() {
         var job = createPipeline();
         copyFileToWorkspace(job, "cobertura-duplicate-methods.xml", "cobertura.xml");
@@ -699,7 +699,7 @@ class CoveragePluginITest extends AbstractCoverageITest {
     }
 
     @Test
-    @Issue("658")
+    @Issue("https://github.com/jenkinsci/coverage-plugin/issues/658")
     void shouldHandleCSharpOverloadedMethods() {
         var job = createPipeline();
         copyFileToWorkspace(job, "cobertura-overloaded-methods.xml", "cobertura.xml");
