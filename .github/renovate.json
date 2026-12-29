@@ -5,12 +5,33 @@
   "ignorePaths": ["src/**"],
   "packageRules": [
     {
+      "description": "These versions are updated together by the custom manager",
+      "matchManagers": ["maven"],
+      "matchPackageNames": [
+        "edu.hm.hafner:coverage-model",
+        "io.jenkins.plugins:coverage-model-api"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Look up Maven versions in Google's mirror of Maven Central (avoids 429 rate limits) and in the Jenkins repository",
       "matchDatasources": ["maven"],
       "registryUrls": [
         "https://maven-central.storage-download.googleapis.com/maven2/",
         "https://repo.jenkins-ci.org/public/"
       ]
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the version of coverage-model and the suffix of coverage-model-api together",
+      "managerFilePatterns": ["/^plugin/pom\\.xml$/"],
+      "matchStrings": ["<coverage-model\\.version>(?<modelVersion>[^<]+)</coverage-model\\.version>\\s*<coverage-model-api\\.version>\\$\\{coverage-model\\.version\\}-(?<suffix>[^<]+)</coverage-model-api\\.version>"],
+      "depNameTemplate": "io.jenkins.plugins:coverage-model-api",
+      "datasourceTemplate": "maven",
+      "currentValueTemplate": "{{{modelVersion}}}-{{{suffix}}}",
+      "autoReplaceStringTemplate": "<coverage-model.version>{{{replace '-.*$' '' newValue}}}</coverage-model.version>\n    <coverage-model-api.version>${coverage-model.version}-{{{replace '^[^-]*-' '' newValue}}}</coverage-model-api.version>"
     }
   ]
 }
