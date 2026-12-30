@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.coverage.ChangeSet;
+import edu.hm.hafner.coverage.ClassNode;
 import edu.hm.hafner.coverage.Coverage.CoverageBuilder;
 import edu.hm.hafner.coverage.FileDeltas;
 import edu.hm.hafner.coverage.FileNode;
@@ -143,6 +144,39 @@ class ScatterModelTest extends AbstractCoverageTest {
         assertThat(complexity.name()).isEqualTo(Metric.CYCLOMATIC_COMPLEXITY.getDisplayName());
         assertThat(complexity.group()).isEqualTo(ScatterModel.SOFTWARE_GROUP);
         assertThat(complexity.unit()).isEmpty();
+    }
+
+    @Test
+    void shouldProvideCrapScoreOfFiles() {
+        var file = new FileNode(FIRST, "src/" + FIRST);
+        var classNode = file.createClassNode("First");
+        addMethod(classNode, "covered", 5, 10, 0);
+        addMethod(classNode, "uncovered", 5, 0, 10);
+        var model = createModel(createModule(file));
+
+        assertThat(model.getMetrics()).contains(Metric.CRAP);
+
+        var crap = findMetric(readData(model), Metric.CRAP);
+        assertThat(crap.group()).isEqualTo(ScatterModel.SOFTWARE_GROUP);
+        assertThat(crap.values()).containsOnly(entry(0, 30.0));
+    }
+
+    @Test
+    void shouldNotOfferCrapScoreWithoutLineCoverageOfMethods() {
+        var model = createModel(createModuleWithMixedFiles());
+
+        assertThat(model.getMetrics()).doesNotContain(Metric.CRAP);
+    }
+
+    private void addMethod(
+            final ClassNode classNode, final String name, final int complexity, final int covered, final int missed) {
+        var method = classNode.createMethodNode(name, "()V");
+        method.addValue(new Value(Metric.CYCLOMATIC_COMPLEXITY, complexity));
+        method.addValue(new CoverageBuilder()
+                .withMetric(Metric.LINE)
+                .withCovered(covered)
+                .withMissed(missed)
+                .build());
     }
 
     @Test

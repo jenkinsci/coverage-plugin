@@ -479,12 +479,14 @@ class RunTabTest extends AbstractCoverageTest {
         assertThat(model.getTab().getActions()).containsExactly(action);
         assertThat(model.getFormatter()).isNotNull();
 
-        assertThat(model.getTreeMetrics()).contains(Metric.LINE, Metric.BRANCH).doesNotContain(Metric.INSTRUCTION);
+        assertThat(model.getTreeMetrics())
+                .contains(Metric.LINE, Metric.BRANCH, Metric.CRAP)
+                .doesNotContain(Metric.INSTRUCTION);
         assertThat(model.getCoverageTreeMetrics())
                 .contains(Metric.LINE, Metric.BRANCH)
                 .allMatch(Metric::isCoverage);
         assertThat(model.getSoftwareTreeMetrics())
-                .contains(Metric.CYCLOMATIC_COMPLEXITY)
+                .contains(Metric.CYCLOMATIC_COMPLEXITY, Metric.CRAP)
                 .noneMatch(Metric::isCoverage);
         assertThat(model.sharesOverviewThresholds(Metric.LINE)).isTrue();
         assertThat(model.sharesOverviewThresholds(Metric.CYCLOMATIC_COMPLEXITY)).isFalse();
@@ -529,7 +531,7 @@ class RunTabTest extends AbstractCoverageTest {
         assertThat(model.getObject()).isSameAs(build);
         assertThat(model.getTab().getActions()).containsExactly(action);
         assertThat(model.getMetrics())
-                .contains(Metric.LINE, Metric.BRANCH, Metric.CYCLOMATIC_COMPLEXITY)
+                .contains(Metric.LINE, Metric.BRANCH, Metric.CYCLOMATIC_COMPLEXITY, Metric.CRAP)
                 .noneMatch(Metric::isContainer);
     }
 
