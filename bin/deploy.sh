@@ -4,9 +4,13 @@ set -e
 
 JENKINS_HOME=../docker/volumes/jenkins-home
 
-echo "Installing plugin ${1} in $JENKINS_HOME"
-rm -rf $JENKINS_HOME/plugins/${1}*
-cp -fv plugin/target/${1}.hpi $JENKINS_HOME/plugins/${1}.jpi
+PLUGIN="${1:?Usage: $0 <plugin>}"
+PLUGINS="$JENKINS_HOME/plugins"
+
+echo "Installing plugin $PLUGIN in $JENKINS_HOME"
+# Do not use "$PLUGIN"*: this would also delete plugins with the same prefix, e.g., coverage-model-api
+rm -rf "$PLUGINS/$PLUGIN" "$PLUGINS/$PLUGIN".*
+cp -fv "plugin/target/$PLUGIN.hpi" "$PLUGINS/$PLUGIN.jpi"
 
 CURRENT_UID="$(id -u):$(id -g)"
 export CURRENT_UID
