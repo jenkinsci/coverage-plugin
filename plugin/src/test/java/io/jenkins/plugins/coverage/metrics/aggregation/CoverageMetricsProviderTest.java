@@ -224,6 +224,29 @@ class CoverageMetricsProviderTest {
         assertThat(coverage.getValue(Metric.CYCLOMATIC_COMPLEXITY)).isPresent();
     }
 
+    @Test
+    void shouldKeepCrapIfComplexityIsReportedByOtherProvider() {
+        var coverage = new ModuleNode("coverage");
+        var method = coverage.createPackageNode("edu.hm.hafner")
+                .createFileNode("A.java", TreeString.valueOf(PATH + "A.java"))
+                .createClassNode("edu.hm.hafner.A")
+                .createMethodNode("method", "()V");
+        method.addValue(
+                new CoverageBuilder(Metric.LINE).withCovered(0).withMissed(3).build());
+        method.addValue(new Value(Metric.CYCLOMATIC_COMPLEXITY, 6));
+        var run = createRun(createAction(coverage));
+
+        var tree = createProvider(createOtherProvider("metrics", Metric.CYCLOMATIC_COMPLEXITY))
+                .createTree(run, createLog());
+
+        assertThat(tree.getAllMethodNodes()).singleElement().satisfies(copy -> {
+            assertThat(copy.getValue(Metric.CYCLOMATIC_COMPLEXITY)).isEmpty();
+            assertThat(copy.getValue(Metric.CRAP)).contains(new Value(Metric.CRAP, 42));
+        });
+        assertThat(tree.getValue(Metric.CRAP)).contains(new Value(Metric.CRAP, 42));
+        assertThat(method.getValueMetrics()).doesNotContain(Metric.CRAP);
+    }
+
     private CoverageMetricsProvider createProvider(final MetricsProvider... others) {
         return new CoverageMetricsProvider(createJenkins(others));
     }

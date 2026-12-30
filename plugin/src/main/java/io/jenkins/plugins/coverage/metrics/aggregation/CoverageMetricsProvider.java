@@ -242,6 +242,10 @@ public class CoverageMetricsProvider extends MetricsProvider {
         node.getValues().stream()
                 .filter(value -> !skipped.contains(value.getMetric()))
                 .forEach(copy::addValue);
+        if (node.getMetric() == Metric.METHOD && skipped.contains(Metric.CYCLOMATIC_COMPLEXITY)) {
+            // the score is derived from the skipped complexity, so it cannot be computed anymore
+            node.getValue(Metric.CRAP).ifPresent(copy::replaceValue);
+        }
         node.getChildren().forEach(child -> copy.addChild(copyWithout(child, skipped)));
         return copy;
     }
