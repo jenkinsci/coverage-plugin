@@ -3,6 +3,7 @@ package io.jenkins.plugins.coverage.metrics.charts;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.MetricAggregation;
 import edu.hm.hafner.coverage.Value;
+import edu.hm.hafner.echarts.line.MissingValues;
 import edu.hm.hafner.echarts.line.SeriesBuilder;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.model.CoverageStatistics;
@@ -16,7 +17,8 @@ import java.util.stream.Collectors;
  * Builds one x-axis point for the series of a line chart showing the coverage metrics of a project. The values of the
  * metrics are computed with a configurable {@link MetricAggregation aggregation}, e.g., the maximum cyclomatic
  * complexity of all methods. Builds that do not provide values for this aggregation (e.g., builds that have been
- * recorded with an older version of the plugin) provide no values for the series.
+ * recorded with an older version of the plugin) provide no values for the series. If only some of the metrics are
+ * missing in a build (e.g., because a metric has been introduced later), then the lines of these metrics have a gap.
  *
  * @author Ullrich Hafner
  */
@@ -37,7 +39,7 @@ public class CoverageSeriesBuilder extends SeriesBuilder<CoverageStatistics> {
      *         the aggregation of the values
      */
     public CoverageSeriesBuilder(final MetricAggregation aggregation) {
-        super();
+        super(MissingValues.GAP);
 
         this.aggregation = aggregation;
     }

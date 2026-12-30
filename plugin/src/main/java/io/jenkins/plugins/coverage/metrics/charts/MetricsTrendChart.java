@@ -95,6 +95,7 @@ public class MetricsTrendChart extends TrendChart {
                 model.getSeries().stream()
                         .flatMap(series -> series.getData().stream())
                         .mapToDouble(Number::doubleValue)
+                        .filter(value -> !Double.isNaN(value)) // missing values
                         .min()
                         .ifPresent(model::setRangeMin);
             } else {
