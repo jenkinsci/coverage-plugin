@@ -7,12 +7,14 @@ import static org.mockito.Mockito.*;
 import edu.hm.hafner.coverage.Difference;
 import edu.hm.hafner.coverage.Metric;
 import edu.hm.hafner.coverage.MetricAggregation;
+import edu.hm.hafner.coverage.Value;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.model.Actionable;
 import hudson.model.Run;
 import io.jenkins.plugins.bootstrap5.MessagesViewModel;
 import io.jenkins.plugins.coverage.metrics.AbstractCoverageTest;
 import io.jenkins.plugins.coverage.metrics.model.Baseline;
+import io.jenkins.plugins.coverage.metrics.model.CoverageStatistics;
 import io.jenkins.plugins.coverage.metrics.restapi.FileCoverageApiModel;
 import io.jenkins.plugins.coverage.metrics.restapi.ModifiedLinesCoverageApiModel;
 import io.jenkins.plugins.coverage.metrics.source.SourceViewModel;
@@ -432,6 +434,31 @@ class RunTabTest extends AbstractCoverageTest {
                 .inPath("$.series[*].name")
                 .isArray()
                 .doesNotContain("Line Coverage", "Branch Coverage");
+    }
+
+    @Test
+    void shouldProvideTrendWithMissingValues(@TempDir final Path buildFolder) {
+        var viewModel = createViewModel(true, buildFolder);
+        Run<?, ?> previousBuild = mock(Run.class);
+        when(previousBuild.getNumber()).thenReturn(BUILD_NUMBER - 1);
+        when(previousBuild.getDisplayName()).thenReturn("#" + (BUILD_NUMBER - 1));
+        var previousAction = mock(CoverageBuildAction.class);
+        when(previousAction.getUrlName()).thenReturn(ID);
+        when(previousAction.getOwner()).thenAnswer(i -> previousBuild);
+        when(previousAction.getStatistics())
+                .thenReturn(new CoverageStatistics(
+                        List.of(new Value(Metric.LOC, 100)), List.of(), List.of(), List.of(), List.of(), List.of()));
+        when(previousBuild.getActions(CoverageBuildAction.class)).thenReturn(List.of(previousAction));
+        when(viewModel.getOwner().getPreviousBuild()).thenAnswer(i -> previousBuild);
+
+        var chart = getDynamic(viewModel, "trend", TrendModel.class).getTrendChart("{\"softwareMetrics\": true}");
+
+        assertThatJson(chart).node("buildNumbers").isArray().containsExactly(BUILD_NUMBER - 1, BUILD_NUMBER);
+        assertThatJson(chart)
+                .inPath("$.series[?(@.name == 'Cyclomatic Complexity')].data[0]")
+                .isArray()
+                .containsExactly((Object) null);
+        assertThatJson(chart).node("rangeMax").isNull();
     }
 
     /**

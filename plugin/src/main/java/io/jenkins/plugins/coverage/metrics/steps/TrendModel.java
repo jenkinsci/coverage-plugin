@@ -9,6 +9,7 @@ import io.jenkins.plugins.coverage.metrics.model.Baseline;
 import io.jenkins.plugins.coverage.metrics.model.ElementFormatter;
 import java.util.Set;
 import org.kohsuke.stapler.bind.JavaScriptMethod;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Server side model that provides the data for the "Trend" tab of the coverage details view. Shows a trend
@@ -101,7 +102,12 @@ public class TrendModel implements ModelObject {
      */
     @JavaScriptMethod
     @SuppressWarnings("unused")
-    public LinesChartModel getTrendChart(final String configuration) {
+    public String getTrendChart(final String configuration) {
+        // Jackson is required here: the converter of Stapler does not support missing values
+        return new ObjectMapper().writeValueAsString(createChartModel(configuration));
+    }
+
+    private LinesChartModel createChartModel(final String configuration) {
         var factory = new TrendChartFactory();
         if (factory.getBoolean(configuration, "softwareMetrics", !hasCoverageMetrics())) {
             return factory.createSoftwareMetricsModel(

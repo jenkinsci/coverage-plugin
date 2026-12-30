@@ -195,12 +195,7 @@
         const configuration = readConfiguration();
         persistConfiguration(configuration);
         proxy.getTrendChart(JSON.stringify(configuration), function (t) {
-            const model = t.responseJSON;
-            if (configuration.softwareMetrics) {
-                // The server serializes the unset maximum as 0: drop it so that ECharts adapts the maximum
-                // to the series that are currently visible in the legend.
-                model.rangeMax = null;
-            }
+            const model = JSON.parse(t.responseJSON);
             echartsJenkinsApi.renderConfigurableZoomableTrendChart('coverage-trend', model, null, null);
             buildNumbers = model.buildNumbers;
 
