@@ -36,8 +36,8 @@
     <hpi.strictBundledArtifacts>true</hpi.strictBundledArtifacts>
 
     <!-- Library Dependencies Versions -->
-    <coverage-model.version>0.88.0</coverage-model.version>
-    <coverage-model-api.version>${coverage-model.version}-19.v8438b_41b_a_6b_8</coverage-model-api.version>
+    <coverage-model.version>0.93.0</coverage-model.version>
+    <coverage-model-api.version>${coverage-model.version}-34.vf16eb_3510681</coverage-model-api.version>
     <metrics-aggregation.version>2.301.v32da_c76a_4e5a_</metrics-aggregation.version>
 
     <!-- Test Library Dependencies Versions -->

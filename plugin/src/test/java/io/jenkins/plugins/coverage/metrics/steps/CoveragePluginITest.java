@@ -221,7 +221,8 @@ class CoveragePluginITest extends AbstractCoverageITest {
                         Metric.BRANCH,
                         Metric.INSTRUCTION,
                         Metric.LOC,
-                        Metric.CYCLOMATIC_COMPLEXITY);
+                        Metric.CYCLOMATIC_COMPLEXITY,
+                        Metric.CRAP);
         assertThat(coverageResult.getAllValues(Baseline.PROJECT))
                 .contains(createLineCoverageBuilder()
                         .withCovered(JACOCO_ANALYSIS_MODEL_COVERED)
@@ -826,7 +827,7 @@ class CoveragePluginITest extends AbstractCoverageITest {
                         "Package Coverage: 75.00% (3/4)",
                         "File Coverage: 75.00% (3/4)",
                         "Line Coverage: 69.70% (23/33)",
-                        "Instruction Coverage: 63.64% (14/22)",
+                        "Instruction Coverage: 66.67% (14/21)",
                         "Lines of Code: 33")
                 .containsPattern("Searching for all files in '.*' that match the pattern 'go-coverage.out'")
                 .containsPattern("Successfully parsed file .*/go-coverage.out")

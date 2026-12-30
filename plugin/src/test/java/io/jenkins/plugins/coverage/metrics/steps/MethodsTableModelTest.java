@@ -14,16 +14,19 @@ import io.jenkins.plugins.datatables.TableColumn;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junitpioneer.jupiter.DefaultLocale;
 
 /**
  * Tests the class {@link MethodsTableModel}.
  *
  * @author Ullrich Hafner
  */
+@DefaultLocale("en")
 class MethodsTableModelTest {
     private static final String LINE_KEY = MethodsTableModel.getKey(Metric.LINE);
     private static final String LOC_KEY = MethodsTableModel.getKey(Metric.LOC);
     private static final String COMPLEXITY_KEY = MethodsTableModel.getKey(Metric.CYCLOMATIC_COMPLEXITY);
+    private static final String CRAP_KEY = MethodsTableModel.getKey(Metric.CRAP);
 
     /**
      * Verifies that a file without methods provides only the method name and line number columns and no rows.
@@ -47,7 +50,8 @@ class MethodsTableModelTest {
     void shouldShowColumnsOfAvailableMetricsOnly() {
         var model = createModel(createFile(createMethod("first", 10, 4, 1, 3), createMethod("second", 20, 0, 5, 1)));
 
-        assertThat(model.getVisibleMetrics()).containsExactly(Metric.LINE, Metric.LOC, Metric.CYCLOMATIC_COMPLEXITY);
+        assertThat(model.getVisibleMetrics())
+                .containsExactly(Metric.LINE, Metric.LOC, Metric.CYCLOMATIC_COMPLEXITY, Metric.CRAP);
         assertThat(model.getColumns())
                 .extracting(TableColumn::getHeaderLabel)
                 .containsExactly(
@@ -55,7 +59,8 @@ class MethodsTableModelTest {
                         Messages.Column_LineNumber(),
                         Metric.LINE.getLabel(),
                         Metric.LOC.getLabel(),
-                        Metric.CYCLOMATIC_COMPLEXITY.getLabel());
+                        Metric.CYCLOMATIC_COMPLEXITY.getLabel(),
+                        Metric.CRAP.getLabel());
     }
 
     /**
@@ -75,7 +80,8 @@ class MethodsTableModelTest {
                         MethodsTableModel.LINE_NUMBER_KEY,
                         LINE_KEY,
                         LOC_KEY,
-                        COMPLEXITY_KEY);
+                        COMPLEXITY_KEY,
+                        CRAP_KEY);
         assertThat(getCell(first, MethodsTableModel.METHOD_KEY).getDisplay())
                 .contains(">first<")
                 .contains("title=\"()V\"");
@@ -111,6 +117,26 @@ class MethodsTableModelTest {
         assertThat(getCell(last, MethodsTableModel.LINE_NUMBER_KEY).getDisplay())
                 .isEqualTo("-");
         assertThat(getCell(last, LINE_KEY)).as("Method has no line coverage").isSameAs(CoverageTableModel.NO_COVERAGE);
+        assertThat(getCell(last, CRAP_KEY)).as("Method has no CRAP score").isSameAs(CoverageTableModel.NO_COVERAGE);
+    }
+
+    /**
+     * Verifies that the CRAP score of a method is highlighted if it is greater than 30.
+     */
+    @Test
+    void shouldHighlightRiskyMethods() {
+        var rows = getRows(
+                createModel(createFile(createMethod("accepted", 10, 0, 3, 5), createMethod("risky", 20, 0, 3, 6))));
+
+        assertThat(getCell(rows.get(0), CRAP_KEY).getSort()).isEqualTo(30.0);
+        assertThat(getCell(rows.get(0), CRAP_KEY).getDisplay())
+                .contains(">30.00<")
+                .doesNotContain("jenkins-!-error-color");
+        assertThat(getCell(rows.get(1), CRAP_KEY).getSort()).isEqualTo(42.0);
+        assertThat(getCell(rows.get(1), CRAP_KEY).getDisplay())
+                .contains(">42.00<")
+                .contains("jenkins-!-error-color");
+        assertThat(getCell(rows.get(1), COMPLEXITY_KEY).getDisplay()).doesNotContain("jenkins-!-error-color");
     }
 
     private MethodsTableModel createModel(final FileNode file) {

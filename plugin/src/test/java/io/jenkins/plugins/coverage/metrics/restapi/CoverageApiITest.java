@@ -33,6 +33,7 @@ class CoverageApiITest extends AbstractCoverageITest {
         assertThatJson(remoteApiResult).node("projectStatistics").isEqualTo("""
                           {
                             "branch": "88.28%",
+                            "crap": "196.91",
                             "cyclomatic-complexity": "2558",
                             "file": "99.67%",
                             "instruction": "96.11%",
@@ -88,6 +89,7 @@ class CoverageApiITest extends AbstractCoverageITest {
         assertThatJson(remoteApiResult).node("projectDelta").isEqualTo("""
                         {
                           "branch": "+5.33%",
+                          "crap": "-190.91",
                           "cyclomatic-complexity": "-2558",
                           "file": "-11.87%",
                           "instruction": "-2.63%",

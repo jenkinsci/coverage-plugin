@@ -153,7 +153,7 @@ class MethodsTableModel extends TableModel {
         if (value instanceof Coverage coverage) {
             return CoverageRow.createCoverageCell(coverage, colorProvider, locale);
         }
-        return CoverageRow.createNumberCell(value, locale);
+        return NumberCellFactory.createCell(value, locale);
     }
 
     /**
