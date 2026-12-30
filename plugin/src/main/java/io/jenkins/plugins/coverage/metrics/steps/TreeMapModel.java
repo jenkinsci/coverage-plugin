@@ -1,6 +1,7 @@
 package io.jenkins.plugins.coverage.metrics.steps;
 
 import edu.hm.hafner.coverage.Metric;
+import edu.hm.hafner.coverage.Metric.MetricTendency;
 import edu.hm.hafner.echarts.LabeledTreeMapNode;
 import hudson.model.ModelObject;
 import hudson.model.Run;
@@ -22,6 +23,9 @@ import org.kohsuke.stapler.bind.JavaScriptMethod;
  * @author Ullrich Hafner
  */
 public class TreeMapModel implements ModelObject {
+    /** The score of the simplest method that is completely covered. */
+    private static final double BEST_CRAP_SCORE = 1;
+
     private final CoverageViewModel parent;
 
     TreeMapModel(final CoverageViewModel parent) {
@@ -150,19 +154,33 @@ public class TreeMapModel implements ModelObject {
     }
 
     /**
-     * Returns the minimum and maximum value of the given metric across all files. Used by the client to initialize
-     * sensible default green/red threshold values.
+     * Returns the thresholds that are used to color the specified metric until the user changes them. These are the
+     * best and the worst value of all files, so that the full color range is used. An exception is the red threshold
+     * of the {@link Metric#CRAP CRAP score}: for this metric a fixed limit for risky methods is defined, which is also
+     * used in the tables.
      *
      * @param coverageMetric
-     *         the used coverage metric (line, branch, instruction, mutation, ...)
+     *         the tag name of the metric
      * @param aggregation
-     *         the aggregation that is used to compute the value of each node (OVERALL, MAXIMUM, MINIMUM)
+     *         the aggregation that is used to compute the value of each file (OVERALL, MAXIMUM, MINIMUM)
      *
-     * @return a list with exactly two elements: the minimum (index 0) and the maximum (index 1) value
+     * @return a list with exactly two elements: the green (index 0) and the red (index 1) threshold
      */
     @JavaScriptMethod
-    @SuppressWarnings("unused")
-    public List<Double> getMetricValueRange(final String coverageMetric, final String aggregation) {
-        return parent.getMetricValueRange(coverageMetric, aggregation);
+    @SuppressWarnings("unused") // Called by treemap-model.js
+    public List<Double> getDefaultThresholds(final String coverageMetric, final String aggregation) {
+        var range = parent.getMetricValueRange(coverageMetric, aggregation);
+        var minimum = range.getFirst();
+        var maximum = range.getLast();
+
+        var metric = Metric.fromName(coverageMetric);
+        if (metric == Metric.CRAP) {
+            var green = minimum < NumberCellFactory.CRAP_THRESHOLD ? minimum : BEST_CRAP_SCORE;
+            return List.of(green, NumberCellFactory.CRAP_THRESHOLD);
+        }
+        if (metric.getTendency() == MetricTendency.LARGER_IS_BETTER) {
+            return List.of(maximum, minimum);
+        }
+        return List.of(minimum, maximum);
     }
 }

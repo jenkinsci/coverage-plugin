@@ -18,7 +18,7 @@ final class NumberCellFactory {
     private static final String NUMBER_CELL = "text-end";
     private static final String RISKY_NUMBER_CELL = NUMBER_CELL + " jenkins-!-error-color";
     /** Methods with a higher CRAP score are considered as risky by the authors of this metric. */
-    private static final double CRAP_THRESHOLD = 30;
+    static final double CRAP_THRESHOLD = 30;
 
     /**
      * Creates a table cell that shows the specified (non-coverage) value as a plain, right-aligned number. A CRAP

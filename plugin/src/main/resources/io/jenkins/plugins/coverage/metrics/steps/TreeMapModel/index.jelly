@@ -24,7 +24,7 @@
               <j:if test="${!it.coverageTreeMetrics.isEmpty()}">
                 <optgroup label="${%Coverage}">
                   <j:forEach var="metric" items="${it.coverageTreeMetrics}">
-                    <option value="${metric.toTagName()}" data-order="${metric.tendency}"
+                    <option value="${metric.toTagName()}"
                             data-shares-overview-thresholds="${it.sharesOverviewThresholds(metric)}"
                             data-container="${metric.container}">
                       ${formatter.getDisplayName(metric)}
@@ -35,7 +35,7 @@
               <j:if test="${!it.softwareTreeMetrics.isEmpty()}">
                 <optgroup label="${%Software Metrics}">
                   <j:forEach var="metric" items="${it.softwareTreeMetrics}">
-                    <option value="${metric.toTagName()}" data-order="${metric.tendency}"
+                    <option value="${metric.toTagName()}"
                             data-shares-overview-thresholds="${it.sharesOverviewThresholds(metric)}"
                             data-container="${metric.container}">
                       ${formatter.getDisplayName(metric)}

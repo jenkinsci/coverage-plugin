@@ -305,10 +305,8 @@
     }
 
     // Loads the thresholds for the currently selected metric: either the values the user has previously configured
-    // for this metric (persisted per report and metric), or - the first time a metric is shown - the current
-    // minimum/maximum value of that metric across all files, assigned to the green/red field according to the
-    // metric's tendency (e.g. for a "smaller is better" metric such as Complexity, the minimum is the green/best
-    // value and the maximum is the red/worst value).
+    // for this metric (persisted per report and metric), or - the first time a metric is shown - the defaults of the
+    // server, see TreeMapModel#getDefaultThresholds.
     function loadThresholdsAndRender() {
         const option = getSelectedOption();
         if (!option) {
@@ -335,12 +333,9 @@
             return;
         }
 
-        proxy.getMetricValueRange(metricTagName, getSelectedAggregation(option), function (t) {
-            const range = t.responseObject();
-            const isAscending = option.getAttribute('data-order') === 'LARGER_IS_BETTER';
-            const defaults = isAscending
-                ? {green: range[1], red: range[0]}
-                : {green: range[0], red: range[1]};
+        proxy.getDefaultThresholds(metricTagName, getSelectedAggregation(option), function (t) {
+            const [green, red] = t.responseObject();
+            const defaults = {green: green, red: red};
 
             applyThresholds(metricTagName, defaults);
             persistThresholds(option, defaults);

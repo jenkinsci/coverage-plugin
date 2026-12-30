@@ -501,14 +501,21 @@ class RunTabTest extends AbstractCoverageTest {
                 .first()
                 .satisfies(child -> assertThat(child.getName()).isEqualTo("edu.hm.hafner.util"));
 
-        assertThat(model.getMetricValueRange("line", "OVERALL"))
+        assertThat(viewModel.getMetricValueRange("line", "OVERALL"))
                 .hasSize(2)
                 .satisfies(range -> assertThat(range.getFirst()).isLessThanOrEqualTo(range.get(1)));
-        assertThat(model.getMetricValueRange("mutation", "OVERALL")).containsExactly(0.0, 100.0);
-        assertThat(model.getMetricValueRange("line", "MAXIMUM"))
-                .isEqualTo(model.getMetricValueRange("line", "OVERALL"));
-        assertThat(model.getMetricValueRange("file", "MAXIMUM"))
-                .isEqualTo(model.getMetricValueRange("file", "OVERALL"));
+        assertThat(viewModel.getMetricValueRange("mutation", "OVERALL")).containsExactly(0.0, 100.0);
+        assertThat(viewModel.getMetricValueRange("line", "MAXIMUM"))
+                .isEqualTo(viewModel.getMetricValueRange("line", "OVERALL"));
+        assertThat(viewModel.getMetricValueRange("file", "MAXIMUM"))
+                .isEqualTo(viewModel.getMetricValueRange("file", "OVERALL"));
+        var lines = viewModel.getMetricValueRange("line", "OVERALL");
+        assertThat(model.getDefaultThresholds("line", "OVERALL")).containsExactly(lines.getLast(), lines.getFirst());
+        assertThat(model.getDefaultThresholds("cyclomatic-complexity", "MAXIMUM"))
+                .isEqualTo(viewModel.getMetricValueRange("cyclomatic-complexity", "MAXIMUM"));
+        assertThat(model.getDefaultThresholds("crap", "OVERALL"))
+                .containsExactly(
+                        viewModel.getMetricValueRange("crap", "OVERALL").getFirst(), 30.0);
         assertThat(model.getThresholdCoverageTree("line", "MINIMUM", 80.0, 60.0).getValue())
                 .as("the size is derived from the overall value, the tooltip from the minimum")
                 .first()
@@ -517,6 +524,15 @@ class RunTabTest extends AbstractCoverageTest {
                 .last()
                 .asString()
                 .endsWith("(" + model.getFormatter().getDisplayName(MetricAggregation.MINIMUM) + ")");
+    }
+
+    @Test
+    void shouldUseBestCrapScoreAsGreenThresholdIfAllFilesAreRisky() {
+        var viewModel = mock(CoverageViewModel.class);
+        when(viewModel.getMetricValueRange("crap", "OVERALL")).thenReturn(List.of(42.0, 110.0));
+
+        assertThat(new TreeMapModel(viewModel).getDefaultThresholds("crap", "OVERALL"))
+                .containsExactly(1.0, 30.0);
     }
 
     @Test
