@@ -54,7 +54,8 @@ class FilesTableModel extends TableModel {
             Metric.TESTS,
             Metric.CYCLOMATIC_COMPLEXITY,
             Metric.COGNITIVE_COMPLEXITY,
-            Metric.NPATH_COMPLEXITY);
+            Metric.NPATH_COMPLEXITY,
+            Metric.CRAP);
 
     private static final int FIRST_METRIC_PRIORITY = 10;
     private static final int PRIORITY_STEP = 10;

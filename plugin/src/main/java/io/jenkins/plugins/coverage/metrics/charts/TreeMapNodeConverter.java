@@ -12,7 +12,6 @@ import edu.hm.hafner.echarts.ItemStyle;
 import edu.hm.hafner.echarts.Label;
 import edu.hm.hafner.echarts.LabeledTreeMapNode;
 import edu.hm.hafner.echarts.TreeMapNode;
-import hudson.Functions;
 import io.jenkins.plugins.coverage.metrics.color.ColorProvider;
 import io.jenkins.plugins.coverage.metrics.color.ColorProvider.DisplayColors;
 import io.jenkins.plugins.coverage.metrics.color.ColorProviderFactory;
@@ -217,13 +216,7 @@ public class TreeMapNodeConverter {
     private LabeledTreeMapNode createValueNode(
             final Value value, final Node node, final ItemStyle itemStyle, final Label label) {
         return new LabeledTreeMapNode(
-                getId(node),
-                node.getName(),
-                itemStyle,
-                label,
-                label,
-                value.asText(Functions.getCurrentLocale()),
-                FORMATTER.getTooltip(value));
+                getId(node), node.getName(), itemStyle, label, label, asSize(value), FORMATTER.getTooltip(value));
     }
 
     /**

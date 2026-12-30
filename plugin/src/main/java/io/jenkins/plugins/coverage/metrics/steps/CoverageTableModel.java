@@ -264,6 +264,7 @@ class CoverageTableModel extends TableModel {
         private static final String COVERAGE_COLUMN_INNER = "coverage-jenkins-cell-inner";
         private static final String COMBINED_CELL = "coverage-cell-combined";
         private static final String DELTA_BADGE = "coverage-cell-delta";
+
         private static final ElementFormatter FORMATTER = new ElementFormatter();
 
         private static final Value ZERO_LOC = new Value(Metric.LOC, 0);
@@ -442,24 +443,7 @@ class CoverageTableModel extends TableModel {
             if (value instanceof Coverage coverage) {
                 return createColoredCoverageColumn(coverage);
             }
-            return createNumberCell(value, browserLocale);
-        }
-
-        /**
-         * Creates a table cell that shows the specified (non-coverage) value as a plain, right-aligned number.
-         *
-         * @param value
-         *         the value to show
-         * @param locale
-         *         the locale to use to render the value
-         *
-         * @return the created {@link DetailedCell}
-         */
-        static DetailedCell<?> createNumberCell(final Value value, final Locale locale) {
-            var cell = div().withClasses("text-end")
-                    .withText(FORMATTER.format(value, locale))
-                    .render();
-            return new DetailedCell<>(cell, value.asDouble());
+            return NumberCellFactory.createCell(value, browserLocale);
         }
 
         /**

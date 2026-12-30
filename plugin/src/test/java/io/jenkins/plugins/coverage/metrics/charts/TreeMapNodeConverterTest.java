@@ -229,6 +229,40 @@ class TreeMapNodeConverterTest extends AbstractCoverageTest {
                 value, Metric.CYCLOMATIC_COMPLEXITY.getTendency(), 1.0, 20.0, COLOR_PROVIDER);
     }
 
+    @Test
+    void shouldUsePlainNumbersAsSizeOfCrapScores() {
+        var tree = new ModuleNode("module");
+        var packageNode = tree.createPackageNode("pkg");
+        packageNode.addChild(createFileWithMethod("Half.java", 6, 5, 5));
+        packageNode.addChild(createFileWithMethod("Uncovered.java", 40, 0, 10));
+
+        var converter = new TreeMapNodeConverter();
+
+        assertThat(List.of(
+                        converter.toTreeChartModel(tree, Metric.CRAP, COLOR_PROVIDER),
+                        converter.toThresholdTreeChartModel(tree, Metric.CRAP, 1.0, 30.0, COLOR_PROVIDER)))
+                .allSatisfy(root -> {
+                    assertThat(root.getValue()).first().isEqualTo("1640");
+                    assertThat(findNode(root, "Half.java").getValue()).first().isEqualTo("10.5");
+                    assertThat(findNode(root, "Uncovered.java").getValue())
+                            .first()
+                            .isEqualTo("1640");
+                });
+    }
+
+    private FileNode createFileWithMethod(
+            final String name, final int complexity, final int covered, final int missed) {
+        var file = new FileNode(name, "pkg/" + name);
+        var method = file.createClassNode(name).createMethodNode("method", "()V");
+        method.addValue(new Value(Metric.CYCLOMATIC_COMPLEXITY, complexity));
+        method.addValue(new CoverageBuilder()
+                .withMetric(Metric.LINE)
+                .withCovered(covered)
+                .withMissed(missed)
+                .build());
+        return file;
+    }
+
     private LabeledTreeMapNode findNode(final LabeledTreeMapNode root, final String name) {
         return aggregateChildren(root).stream()
                 .filter(node -> node.getName().equals(name))

@@ -67,7 +67,7 @@ public class ScatterModel implements ModelObject {
      */
     public List<Metric> getMetrics() {
         var files = parent.getNode().getAllFileNodes();
-        return parent.getNode().getValueMetrics().stream()
+        return parent.getChartMetrics().stream()
                 .filter(metric -> !metric.isContainer())
                 .filter(metric ->
                         files.stream().anyMatch(file -> file.getValue(metric).isPresent()))

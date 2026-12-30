@@ -318,7 +318,7 @@ class CoverageBuildActionXmlStreamITest extends SerializableTest<Node> {
         var xml = Input.from(saved);
         assertThat(xml)
                 .nodesByXPath("//" + ACTION_QUALIFIED_NAME + "/projectValues/*")
-                .hasSize(10)
+                .hasSize(11)
                 .extractingText()
                 .containsExactly(
                         "MODULE: 1/1",
@@ -330,7 +330,8 @@ class CoverageBuildActionXmlStreamITest extends SerializableTest<Node> {
                         "BRANCH: 109/116",
                         "INSTRUCTION: 1260/1350",
                         "LOC: 323",
-                        "CYCLOMATIC_COMPLEXITY: 160");
+                        "CYCLOMATIC_COMPLEXITY: 160",
+                        "CRAP: 6");
 
         assertThat(xml)
                 .nodesByXPath("//" + ACTION_QUALIFIED_NAME + "/projectValues/coverage")
@@ -388,7 +389,8 @@ class CoverageBuildActionXmlStreamITest extends SerializableTest<Node> {
                         "BRANCH: 109/116",
                         "INSTRUCTION: 1260/1350",
                         "LOC: 323",
-                        "CYCLOMATIC_COMPLEXITY: 160");
+                        "CYCLOMATIC_COMPLEXITY: 160",
+                        "CRAP: 6");
 
         assertThatValuesAreCorrectlyDeserialized(action, Baseline.MODIFIED_FILES);
         assertThatValuesAreCorrectlyDeserialized(action, Baseline.MODIFIED_LINES);

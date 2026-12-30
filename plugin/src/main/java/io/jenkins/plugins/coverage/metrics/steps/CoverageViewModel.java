@@ -115,6 +115,7 @@ public class CoverageViewModel extends DefaultAsyncTableContentProvider implemen
             Metric.MUTATION,
             Metric.TEST_STRENGTH,
             Metric.CYCLOMATIC_COMPLEXITY,
+            Metric.CRAP,
             Metric.TESTS,
             Metric.MCDC_PAIR,
             Metric.FUNCTION_CALL,
@@ -245,9 +246,24 @@ public class CoverageViewModel extends DefaultAsyncTableContentProvider implemen
      */
     @SuppressWarnings("unused")
     public NavigableSet<Metric> getTreeMetrics() {
-        var valueMetrics = node.getValueMetrics();
+        var valueMetrics = getChartMetrics();
         valueMetrics.retainAll(TREE_METRICS);
         return valueMetrics;
+    }
+
+    /**
+     * Returns the metrics that can be visualized in a chart. These are all metrics that are stored in the report and
+     * the {@link Metric#CRAP CRAP score}, which is not stored but computed from the complexity and the line coverage
+     * of the methods.
+     *
+     * @return the available metrics
+     */
+    NavigableSet<Metric> getChartMetrics() {
+        var metrics = node.getValueMetrics();
+        if (node.getValue(Metric.CRAP).isPresent()) {
+            metrics.add(Metric.CRAP);
+        }
+        return metrics;
     }
 
     /**
@@ -259,7 +275,7 @@ public class CoverageViewModel extends DefaultAsyncTableContentProvider implemen
      */
     @SuppressWarnings("unused")
     public NavigableSet<Metric> getSoftwareTreeMetrics() {
-        var valueMetrics = node.getValueMetrics();
+        var valueMetrics = getChartMetrics();
         valueMetrics.removeIf(Metric::isCoverage);
         valueMetrics.removeIf(Metric::isContainer);
         return valueMetrics;
