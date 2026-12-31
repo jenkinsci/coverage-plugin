@@ -35,6 +35,9 @@
     <maven.deploy.skip>false</maven.deploy.skip>
     <hpi.strictBundledArtifacts>true</hpi.strictBundledArtifacts>
 
+    <!-- Required for the HistoryPageEntryDecorator of the new build history -->
+    <jenkins.version>2.589</jenkins.version>
+
     <!-- Library Dependencies Versions -->
     <coverage-model.version>0.93.0</coverage-model.version>
     <coverage-model-api.version>${coverage-model.version}-34.vf16eb_3510681</coverage-model-api.version>
