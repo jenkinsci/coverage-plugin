@@ -109,9 +109,11 @@ class PathResolverTest {
     }
 
     private RemoteResultWrapper<HashMap<String, String>> resolve(
-            final Path workspace, final Set<String> sourceDirectories, final String... paths) {
+            final Path workspace, final Set<String> sourceDirectories, final String... paths) throws IOException {
+        var realPath = workspace.toRealPath(); // the temporary folder might contain short names on Windows (RUNNER~1)
+
         return new AgentPathResolver(Set.of(paths), Set.of(), sourceDirectories)
-                .invoke(workspace.toFile(), mock(VirtualChannel.class));
+                .invoke(realPath.toFile(), mock(VirtualChannel.class));
     }
 
     private void createModule(final Path workspace, final String folder, final String name) throws IOException {
