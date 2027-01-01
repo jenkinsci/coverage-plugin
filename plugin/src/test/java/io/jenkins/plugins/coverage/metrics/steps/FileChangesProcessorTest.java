@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test;
  * @author Florian Orendi
  */
 class FileChangesProcessorTest extends AbstractModifiedFilesCoverageTest {
-
     private static final String DUPLICATE_FILE =
             "org/mapstruct/extensions/spring/converter/ConversionServiceAdapter.java";
 
