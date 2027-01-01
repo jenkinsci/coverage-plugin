@@ -279,7 +279,8 @@ public class CoverageReporter {
         log.logInfo("Finished coverage processing - adding the action to the build...");
     }
 
-    private CoverageChanges createDeltaReports(
+    @VisibleForTesting
+    CoverageChanges createDeltaReports(
             final Node rootNode,
             final FilteredLog log,
             final Node referenceRoot,
@@ -304,7 +305,7 @@ public class CoverageReporter {
 
             log.logInfo("Obtaining coverage delta for files...");
             fileChangesProcessor.attachFileCoverageDeltas(rootNode, referenceRoot, oldPathMapping, deltasBuilder);
-        } catch (IllegalStateException exception) {
+        } catch (IllegalStateException | IllegalArgumentException exception) {
             log.logError("An error occurred while processing code and coverage changes:");
             log.logError("-> Message: " + exception.getMessage());
             log.logError("-> Skipping calculating modified lines coverage, modified files coverage"

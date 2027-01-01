@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage>
+    <packages>
+        <package name="duplicate">
+            <classes>
+                <class name="Example" filename="src/Example.c">
+                    <methods/>
+                    <lines>
+                        <line number="10" hits="0" branch="true"
+                              condition-coverage="0% (0/1)"
+                              mcdcpair-coverage="0% (0/1)"/>
+                    </lines>
+                </class>
+            </classes>
+        </package>
+    </packages>
+</coverage>
