@@ -834,6 +834,32 @@ class CoveragePluginITest extends AbstractCoverageITest {
                 .doesNotContain("Expanding pattern");
     }
 
+    @Test
+    @Issue("https://github.com/jenkinsci/coverage-model/issues/263")
+    void shouldResolveSourceFilesOfGoModules() {
+        var job = createPipeline();
+        createFileInWorkspace(job, "go.mod", "module hello.test\n");
+        createFileInWorkspace(job, "cpu/main.go", "package cpu\n");
+        createFileInWorkspace(job, "hack/extsub/go.mod", "module ext/sub\n");
+        createFileInWorkspace(job, "hack/extsub/sub.go", "package sub\n");
+        createFileInWorkspace(job, "coverage.out", """
+                mode: set
+                hello.test/cpu/main.go:1.1,1.12 1 1
+                ext/sub/sub.go:1.1,1.12 1 1
+                """);
+        job.setDefinition(createPipelineScript("""
+                        node {
+                            recordCoverage tools: [[parser: 'GO_COV', pattern: 'coverage.out']]
+                        }
+                        """));
+
+        Run<?, ?> run = buildWithResult(job, Result.SUCCESS);
+
+        assertThat(getConsoleLog(run)).contains("-> resolved absolute paths for all 2 source files");
+        assertThat(run.getAction(CoverageBuildAction.class).getResult().getFiles())
+                .containsExactlyInAnyOrder("cpu/main.go", "hack/extsub/sub.go");
+    }
+
     private void assertContentOfFirstVectorCastRow(final CoverageRow r) {
         assertThatCell(r.getFileName()).contains("title=\"CurrentRelease/database/src/database.c\"");
         assertThat(r.getPackageName()).isEqualTo("CurrentRelease.database.src");

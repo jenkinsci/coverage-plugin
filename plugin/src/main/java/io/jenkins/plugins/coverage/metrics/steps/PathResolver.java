@@ -17,6 +17,7 @@ import java.util.AbstractMap.SimpleEntry;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
@@ -127,8 +128,11 @@ public class PathResolver {
             }
 
             var workspace = new FilePath(workspaceFile);
+            var goPathMapper = new GoPathMapper(relativePaths, workspaceFile.toPath());
             var mapping = relativePaths.stream()
-                    .map(path -> new SimpleEntry<>(path, locateSource(path, workspace, sourceDirectories, log)))
+                    .map(path -> new SimpleEntry<>(
+                            path,
+                            locateSource(path, goPathMapper.findCandidates(path), workspace, sourceDirectories, log)))
                     .filter(entry -> entry.getValue().isPresent())
                     .collect(Collectors.toMap(
                             Entry::getKey, entry -> entry.getValue().get()));
@@ -158,6 +162,7 @@ public class PathResolver {
 
         private Optional<String> locateSource(
                 final String relativePath,
+                final List<String> alternatives,
                 final FilePath workspace,
                 final Set<String> sourceSearchDirectories,
                 final FilteredLog log) {
@@ -167,21 +172,36 @@ public class PathResolver {
                     return enforcePermissionFor(absolutePath, workspace, sourceSearchDirectories, log);
                 }
 
-                var relativePathInWorkspace = workspace.child(relativePath);
-                if (relativePathInWorkspace.exists()) {
-                    return enforcePermissionFor(relativePathInWorkspace, workspace, sourceSearchDirectories, log);
-                }
-
-                for (String sourceFolder : sourceSearchDirectories) {
-                    var sourcePath = workspace.child(sourceFolder).child(relativePath);
-                    if (sourcePath.exists()) {
-                        return enforcePermissionFor(sourcePath, workspace, sourceSearchDirectories, log);
+                var source = findInWorkspace(relativePath, workspace, sourceSearchDirectories);
+                for (String alternative : alternatives) {
+                    if (source.isEmpty()) {
+                        source = findInWorkspace(alternative, workspace, sourceSearchDirectories);
                     }
+                }
+                if (source.isPresent()) {
+                    return enforcePermissionFor(source.get(), workspace, sourceSearchDirectories, log);
                 }
 
                 log.logError("- Source file '%s' not found", relativePath);
             } catch (InvalidPathException | IOException | InterruptedException exception) {
                 log.logException(exception, "No valid path in coverage node: '%s'", relativePath);
+            }
+            return Optional.empty();
+        }
+
+        private Optional<FilePath> findInWorkspace(
+                final String relativePath, final FilePath workspace, final Set<String> sourceSearchDirectories)
+                throws IOException, InterruptedException {
+            var relativePathInWorkspace = workspace.child(relativePath);
+            if (relativePathInWorkspace.exists()) {
+                return Optional.of(relativePathInWorkspace);
+            }
+
+            for (String sourceFolder : sourceSearchDirectories) {
+                var sourcePath = workspace.child(sourceFolder).child(relativePath);
+                if (sourcePath.exists()) {
+                    return Optional.of(sourcePath);
+                }
             }
             return Optional.empty();
         }
