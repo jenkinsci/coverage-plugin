@@ -44,15 +44,17 @@ public class FileChangesProcessor {
      */
     public void attachChangedCodeLines(
             final Node coverageNode, final Map<String, FileChanges> codeChanges, final ChangeSetBuilder builder) {
-        Map<String, FileNode> nodePathMapping = coverageNode.getAllFileNodes().stream()
-                .collect(Collectors.toMap(FileNode::getRelativePath, Function.identity()));
-
+        Set<String> nodePathMapping = coverageNode.getFiles();
         codeChanges.forEach((path, fileChange) -> {
-            if (nodePathMapping.containsKey(path)) {
+            if (nodePathMapping.contains(path)) {
                 attachChanges(builder, path, fileChange.getChangesByType(ChangeEditType.INSERT));
                 attachChanges(builder, path, fileChange.getChangesByType(ChangeEditType.REPLACE));
             }
         });
+    }
+
+    private static FileNode mergeFiles(final FileNode left, final FileNode right) {
+        return (FileNode) left.merge(right);
     }
 
     /**
@@ -317,7 +319,10 @@ public class FileChangesProcessor {
             final Node root, final Map<String, String> oldPathMapping) {
         return root.getAllFileNodes().stream()
                 .filter(node -> oldPathMapping.containsKey(node.getRelativePath()))
-                .collect(Collectors.toMap(node -> oldPathMapping.get(node.getRelativePath()), Function.identity()));
+                .collect(Collectors.toMap(
+                        node -> oldPathMapping.get(node.getRelativePath()),
+                        Function.identity(),
+                        FileChangesProcessor::mergeFiles));
     }
 
     /**
@@ -335,7 +340,8 @@ public class FileChangesProcessor {
             final Map<String, FileNode> nodeMapping, final Node referenceNode) {
         return referenceNode.getAllFileNodes().stream()
                 .filter(reference -> nodeMapping.containsKey(reference.getRelativePath()))
-                .collect(Collectors.toMap(FileNode::getRelativePath, Function.identity()));
+                .collect(Collectors.toMap(
+                        FileNode::getRelativePath, Function.identity(), FileChangesProcessor::mergeFiles));
     }
 
     /**

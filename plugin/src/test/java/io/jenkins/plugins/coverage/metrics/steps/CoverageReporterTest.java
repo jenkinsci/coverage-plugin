@@ -1,13 +1,19 @@
 package io.jenkins.plugins.coverage.metrics.steps;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.*;
 
+import edu.hm.hafner.coverage.ContainerNode;
+import edu.hm.hafner.coverage.ModuleNode;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.model.Run;
+import io.jenkins.plugins.coverage.metrics.AbstractCoverageTest;
 import io.jenkins.plugins.forensics.reference.ReferenceFinder;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -15,7 +21,7 @@ import org.junit.jupiter.api.Test;
  *
  * @author Akash Manna
  */
-class CoverageReporterTest {
+class CoverageReporterTest extends AbstractCoverageTest {
     private CoverageReporter createReporterWithReferenceFinder(final ReferenceFinder referenceFinder) {
         var coverageReporter = spy(CoverageReporter.class);
         when(coverageReporter.createReferenceFinder()).thenReturn(referenceFinder);
@@ -95,6 +101,37 @@ class CoverageReporterTest {
         var action = spy(CoverageReporter.class).findActionInBuildHistory("coverage", latestBuild);
 
         assertThat(action).isEmpty();
+    }
+
+    @Test
+    void shouldHandleConflictingMcdcTotalsWhenCreatingDeltaReports() {
+        var first = readVectorCastResult("vectorcast-duplicate-mcdc-1.xml");
+        var second = readVectorCastResult("vectorcast-duplicate-mcdc-2.xml");
+
+        var current = new ContainerNode("current");
+
+        var firstModule = new ModuleNode("module-one");
+        firstModule.addAllChildren(first.getChildren());
+
+        var secondModule = new ModuleNode("module-two");
+        secondModule.addAllChildren(second.getChildren());
+
+        current.addChild(firstModule);
+        current.addChild(secondModule);
+
+        var duplicatePath = first.getAllFileNodes().getFirst().getRelativePath();
+        var reference = readVectorCastResult("vectorcast-duplicate-mcdc-1.xml");
+
+        var log = new FilteredLog("Errors");
+        var calculator = mock(CodeDeltaCalculator.class);
+
+        when(calculator.getCoverageRelevantChanges(null)).thenReturn(Set.of());
+        when(calculator.mapScmChangesToReportPaths(Set.of(), current, log)).thenReturn(Map.of());
+        when(calculator.createOldPathMapping(current, reference, Map.of(), log))
+                .thenReturn(Map.of(duplicatePath, duplicatePath));
+
+        assertThatCode(() -> new CoverageReporter().createDeltaReports(current, log, reference, calculator, null))
+                .doesNotThrowAnyException();
     }
 
     private Run<?, ?> createBuildWithAction(final String id) {

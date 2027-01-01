@@ -2,11 +2,17 @@ package io.jenkins.plugins.coverage.metrics.steps;
 
 import static org.assertj.core.api.Assertions.*;
 
+import edu.hm.hafner.coverage.ChangeSet.ChangeSetBuilder;
+import edu.hm.hafner.coverage.ContainerNode;
 import edu.hm.hafner.coverage.Difference;
 import edu.hm.hafner.coverage.FileDeltas;
 import edu.hm.hafner.coverage.Metric;
+import edu.hm.hafner.coverage.ModuleNode;
+import edu.hm.hafner.coverage.Node;
 import io.jenkins.plugins.coverage.metrics.AbstractModifiedFilesCoverageTest;
 import java.util.AbstractMap.SimpleEntry;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -15,6 +21,9 @@ import org.junit.jupiter.api.Test;
  * @author Florian Orendi
  */
 class FileChangesProcessorTest extends AbstractModifiedFilesCoverageTest {
+    private static final String DUPLICATE_FILE =
+            "org/mapstruct/extensions/spring/converter/ConversionServiceAdapter.java";
+
     @Test
     void shouldAttachChangedCodeLines() {
         var changes = createChangeSet(createCoverageTree());
@@ -54,5 +63,104 @@ class FileChangesProcessorTest extends AbstractModifiedFilesCoverageTest {
         assertThat(deltas.getDelta(path, Metric.METHOD)).isEqualTo(new Difference(Metric.METHOD, -40, 3));
         assertThat(deltas.getDelta(path, Metric.CLASS)).isEqualTo(Difference.nullObject(Metric.CLASS));
         assertThat(deltas.getDelta(path, Metric.FILE)).isEqualTo(Difference.nullObject(Metric.FILE));
+    }
+
+    @Test
+    void shouldHandleDuplicateFilesWhenAttachingChangedLines() {
+        var first = readJacocoResult("jacoco_mod1.xml");
+        var second = readJacocoResult("jacoco_mod2.xml");
+
+        var combined = Node.merge(List.of(first, second));
+        var processor = new FileChangesProcessor();
+        assertThatCode(() -> processor.attachChangedCodeLines(combined, Map.of(), new ChangeSetBuilder()))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldHandleDuplicateFilesWhenAttachingFileCoverageDeltas() {
+        var current = Node.merge(List.of(readJacocoResult("jacoco_mod1.xml"), readJacocoResult("jacoco_mod2.xml")));
+
+        var reference = Node.merge(List.of(readJacocoResult("jacoco_mod1.xml"), readJacocoResult("jacoco_mod2.xml")));
+
+        var builder = new FileDeltas.FileDeltasBuilder();
+        var oldPathMapping = Map.of(DUPLICATE_FILE, DUPLICATE_FILE);
+
+        assertThatCode(() -> new FileChangesProcessor()
+                        .attachFileCoverageDeltas(current, reference, oldPathMapping, builder))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldHandleDuplicateFilesWhenAttachingIndirectCoverageChanges() {
+        var current = Node.merge(List.of(readJacocoResult("jacoco_mod1.xml"), readJacocoResult("jacoco_mod2.xml")));
+
+        var reference = Node.merge(List.of(readJacocoResult("jacoco_mod1.xml"), readJacocoResult("jacoco_mod2.xml")));
+
+        var builder = new ChangeSetBuilder();
+        var oldPathMapping = Map.of(DUPLICATE_FILE, DUPLICATE_FILE);
+
+        assertThatCode(() -> new FileChangesProcessor()
+                        .attachIndirectCoveragesChanges(current, reference, Map.of(), oldPathMapping, builder))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldHandleDuplicateFilesOnlyInReferenceTree() {
+        var current = readJacocoResult("jacoco_mod1.xml");
+
+        var reference = Node.merge(List.of(readJacocoResult("jacoco_mod1.xml"), readJacocoResult("jacoco_mod2.xml")));
+
+        var builder = new FileDeltas.FileDeltasBuilder();
+        var oldPathMapping = Map.of(DUPLICATE_FILE, DUPLICATE_FILE);
+
+        assertThatCode(() -> new FileChangesProcessor()
+                        .attachFileCoverageDeltas(current, reference, oldPathMapping, builder))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldMergeCoverageOfDuplicateFiles() {
+        var current =
+                Node.merge(List.of(readJacocoResult("jacoco_mod1.xml"), readJacocoResult("jacoco_mod2_covered.xml")));
+
+        var reference = readJacocoResult("jacoco_mod1.xml");
+
+        var builder = new ChangeSetBuilder();
+        var oldPathMapping = Map.of(DUPLICATE_FILE, DUPLICATE_FILE);
+
+        new FileChangesProcessor()
+                .attachIndirectCoveragesChanges(current, reference, Map.of(), oldPathMapping, builder);
+
+        assertThat(builder.build().getIndirectCoverageChanges(DUPLICATE_FILE))
+                .containsExactly(new SimpleEntry<>(16, 1));
+    }
+
+    @Test
+    void shouldHandleConflictingMcdcPairTotals() {
+        var first = readVectorCastResult("vectorcast-duplicate-mcdc-1.xml");
+        var second = readVectorCastResult("vectorcast-duplicate-mcdc-2.xml");
+
+        var current = new ContainerNode("current");
+
+        var firstModule = new ModuleNode("module-one");
+        firstModule.addAllChildren(first.getChildren());
+
+        var secondModule = new ModuleNode("module-two");
+        secondModule.addAllChildren(second.getChildren());
+
+        current.addChild(firstModule);
+        current.addChild(secondModule);
+
+        var duplicatePath = first.getAllFileNodes().getFirst().getRelativePath();
+        var reference = readVectorCastResult("vectorcast-duplicate-mcdc-1.xml");
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new FileChangesProcessor()
+                        .attachFileCoverageDeltas(
+                                current,
+                                reference,
+                                Map.of(duplicatePath, duplicatePath),
+                                new FileDeltas.FileDeltasBuilder()))
+                .withMessageContaining("Cannot merge coverage information for line 10");
     }
 }
