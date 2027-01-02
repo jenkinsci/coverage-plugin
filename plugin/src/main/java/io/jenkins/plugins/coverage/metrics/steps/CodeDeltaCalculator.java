@@ -21,6 +21,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import one.util.streamex.StreamEx;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 /**
  * Calculates the code delta between a Jenkins build and a reference build.
@@ -195,7 +197,7 @@ class CodeDeltaCalculator {
         Map<String, String> pathMapping = new HashMap<>();
         for (String scmPath : scmPaths) {
             reportPaths.stream()
-                    .filter(scmPath::endsWith)
+                    .filter(reportPath -> endsWithPath(scmPath, reportPath))
                     .max(Comparator.comparingInt(String::length))
                     .map(match -> {
                         pathMapping.put(scmPath, match);
@@ -204,6 +206,23 @@ class CodeDeltaCalculator {
                     .orElseGet(() -> pathMapping.put(scmPath, ""));
         }
         return pathMapping;
+    }
+
+    /**
+     * Returns whether the SCM path ends with the coverage report path. Only complete names are compared, so the SCM path
+     * {@code tests/test_utils.py} does not end with the report path {@code utils.py}.
+     *
+     * @param scmPath
+     *         The SCM path
+     * @param reportPath
+     *         The coverage report path
+     *
+     * @return {@code true} if the SCM path ends with the coverage report path, {@code false} otherwise
+     */
+    private boolean endsWithPath(final String scmPath, final String reportPath) {
+        var path = StringUtils.stripStart(reportPath, "/\\");
+
+        return Strings.CS.endsWithAny("/" + scmPath, "/" + path, "\\" + path);
     }
 
     /**
