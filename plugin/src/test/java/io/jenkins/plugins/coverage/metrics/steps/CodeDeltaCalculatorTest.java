@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import edu.hm.hafner.coverage.FileNode;
+import edu.hm.hafner.coverage.ModuleNode;
 import edu.hm.hafner.coverage.Node;
 import edu.hm.hafner.util.FilteredLog;
 import hudson.FilePath;
@@ -119,6 +120,22 @@ class CodeDeltaCalculatorTest {
         assertThatThrownBy(() -> codeDeltaCalculator.mapScmChangesToReportPaths(changes, tree, log))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage(AMBIGUOUS_PATHS_ERROR);
+    }
+
+    @Test
+    void shouldOnlyMapScmChangesToReportPathsWithCompleteNames() throws IllegalStateException {
+        var codeDeltaCalculator = createCodeDeltaCalculator();
+        var changed = createFileChanges("utils.py", "utils.py", FileEditType.MODIFY);
+        var changedInSubFolder = createFileChanges("src/app/model.py", "src/app/model.py", FileEditType.MODIFY);
+        var notCovered = createFileChanges("tests/test_utils.py", "tests/test_utils.py", FileEditType.MODIFY);
+        var otherPackage = createFileChanges("src/myapp/model.py", "src/myapp/model.py", FileEditType.MODIFY);
+        var tree = new ModuleNode("module");
+        tree.addChild(new FileNode("utils.py", "utils.py"));
+        tree.addChild(new FileNode("model.py", "app/model.py"));
+
+        assertThat(codeDeltaCalculator.mapScmChangesToReportPaths(
+                        Set.of(changed, changedInSubFolder, notCovered, otherPackage), tree, createFilteredLog()))
+                .containsOnly(entry("utils.py", changed), entry("app/model.py", changedInSubFolder));
     }
 
     @Test
